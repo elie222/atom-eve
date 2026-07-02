@@ -31,6 +31,33 @@ export const externalSourceSchema = z.object({
 }).strict();
 export type ExternalSource = z.infer<typeof externalSourceSchema>;
 
+// An env var the agent needs, with enough context for a human or an AI setup
+// assistant to actually obtain the value: what it is, how to get it, and where.
+// `validate` describes a read-only check that proves the credential works — a
+// setup assistant runs it only with the user's consent (see start.md).
+// `optional` marks vars the agent runs without, in a degraded mode the
+// description should explain.
+export const envVarSchema = z.object({
+  name: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+  description: z.string().min(1),
+  setup: z.string().min(1).optional(),
+  url: z.string().url().optional(),
+  validate: z.string().min(1).optional(),
+  optional: z.boolean().default(false)
+}).strict();
+export type AtomEnvVar = z.infer<typeof envVarSchema>;
+
+// Non-secret project settings the user must provide before the agent is useful
+// (site, property, repo, keywords). Installed agents read these from
+// agent/instructions.md, so setup writes the values there.
+export const configFieldSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().min(1),
+  example: z.string().min(1).optional(),
+  optional: z.boolean().default(false)
+}).strict();
+export type AtomConfigField = z.infer<typeof configFieldSchema>;
+
 export const atomSchema = z.object({
   $schema: z.string().url().optional(),
   name: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -47,6 +74,10 @@ export const atomSchema = z.object({
   targets: z.array(targetSchema).min(1),
   integrations: z.array(z.string()).default([]),
   connections: z.array(connectionSchema).default([]),
+  env: z.array(envVarSchema).default([]),
+  config: z.array(configFieldSchema).default([]),
+  // Deprecated: bare env var names, kept only for agents not yet migrated to
+  // `env`. An agent declares one or the other, never both.
   requiredEnv: z.array(z.string().regex(/^[A-Z][A-Z0-9_]*$/)).default([]),
   dependencies: z.array(z.string().min(1)).default([]),
   targetDependencies: z
@@ -59,7 +90,9 @@ export const atomSchema = z.object({
   // This array declares remote skills pulled from skills.sh at install time instead.
   skills: z.array(remoteSkillSchema).default([]),
   source: externalSourceSchema.optional()
-}).strict();
+}).strict().refine((atom) => atom.env.length === 0 || atom.requiredEnv.length === 0, {
+  message: "declare env or requiredEnv, not both"
+});
 export type AtomManifest = z.infer<typeof atomSchema>;
 
 export const atomEveConfigSchema = z.object({

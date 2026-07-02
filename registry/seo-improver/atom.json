@@ -5,9 +5,7 @@
   "description": "Tracks where you rank each week, tells you exactly what to change to climb, and reports whether last week's changes worked.",
   "category": "seo",
   "family": "growth",
-  "author": {
-    "name": "atom-eve"
-  },
+  "author": { "name": "atom-eve" },
   "version": "0.1.0",
   "targets": ["eve"],
   "integrations": ["google-search-console", "dataforseo", "agent-browser", "github"],
@@ -15,7 +13,51 @@
     { "name": "search-console", "type": "openapi", "auth": "env" },
     { "name": "dataforseo", "type": "mcp", "auth": "env" }
   ],
-  "requiredEnv": ["GSC_CREDENTIALS_JSON", "DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD"],
+  "env": [
+    {
+      "name": "GSC_CREDENTIALS_JSON",
+      "description": "The full JSON key of a Google service account that has been added as a user on your Search Console property, as a single line",
+      "setup": "Create a service account and JSON key. Any Google Cloud project on any of your Google accounts works; only the user-add step below ties it to your site. With gcloud: `gcloud services enable searchconsole.googleapis.com`, `gcloud iam service-accounts create seo-improver`, `gcloud iam service-accounts keys create /tmp/seo-improver-key.json --iam-account=seo-improver@PROJECT_ID.iam.gserviceaccount.com` (keep the key file outside the project and delete it once the env var is set). Without gcloud: in Cloud Console, enable the Search Console API, create a service account (no roles needed), and add a JSON key under Keys, then Add key. Then the one always-manual step: in Search Console under Settings, then Users and permissions, add the service account's email as a user. Restricted permission is enough; the agent only reads.",
+      "url": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+      "validate": "Mint an access token from the key (JWT bearer grant against https://oauth2.googleapis.com/token with scope https://www.googleapis.com/auth/webmasters.readonly), then GET https://www.googleapis.com/webmasters/v3/sites with it. The installed agent/connections/search-console.ts contains this exact token-minting code to reuse. Free and read-only. The configured property must appear with a permissionLevel other than siteUnverifiedUser; an empty list means the Search Console user-add step is missing or still propagating (it can take a minute)."
+    },
+    {
+      "name": "DATAFORSEO_LOGIN",
+      "description": "DataForSEO API login, for competitive SERP data: who ranks above you, search volume, keyword gaps",
+      "setup": "Sign up at dataforseo.com (trial credit available), then copy the API login and password from the API Access page. The API credentials are separate from your dashboard sign-in.",
+      "url": "https://app.dataforseo.com/api-access",
+      "validate": "GET https://api.dataforseo.com/v3/appendix/user_data with HTTP Basic auth (login:password). Free and read-only; expect status_code 20000 in the response body."
+    },
+    {
+      "name": "DATAFORSEO_PASSWORD",
+      "description": "DataForSEO API password, shown next to the login on the API Access page",
+      "url": "https://app.dataforseo.com/api-access",
+      "validate": "Covered by the DATAFORSEO_LOGIN check; the user_data call validates the pair."
+    }
+  ],
+  "config": [
+    {
+      "name": "Search Console property",
+      "description": "The property the agent reads rankings from; a domain property or a URL-prefix property",
+      "example": "sc-domain:example.com"
+    },
+    {
+      "name": "Project domain",
+      "description": "The site being improved",
+      "example": "example.com"
+    },
+    {
+      "name": "Tracked keywords",
+      "description": "Keywords to track week over week; omit to let the agent derive them from the domain's own ranked keywords",
+      "optional": true
+    },
+    {
+      "name": "Blog repo and content path",
+      "description": "GitHub repo (owner/repo) and content directory for the optional pull-request flow; leave unset to stay report-only",
+      "example": "acme/blog, content/posts/",
+      "optional": true
+    }
+  ],
   "dependencies": ["eve@^0.16.2", "ai@^7.0.4"],
   "skills": [{ "ref": "vercel-labs/agent-browser@agent-browser" }]
 }

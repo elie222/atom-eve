@@ -37,7 +37,9 @@ export interface RegistryItem extends SourceRegistryItem {
   meta: {
     atom: string;
     version: string;
-    requiredEnv: string[];
+    env: RegistryManifest["env"];
+    config: RegistryManifest["config"];
+    requiredEnv: RegistryManifest["requiredEnv"];
     connections: RegistryManifest["connections"];
     skills: RegistryManifest["skills"];
   };
@@ -54,7 +56,9 @@ export interface SiteIndexItem {
   targets: Target[];
   integrations: string[];
   connections: RegistryManifest["connections"];
-  requiredEnv: string[];
+  env: RegistryManifest["env"];
+  config: RegistryManifest["config"];
+  requiredEnv: RegistryManifest["requiredEnv"];
   skills: RegistryManifest["skills"];
   source: RegistryManifest["source"];
   scheduled: boolean;
@@ -151,6 +155,8 @@ export async function createRegistryItem(rootDir: string, manifest: RegistryMani
     meta: {
       atom: manifest.name,
       version: manifest.version,
+      env: manifest.env,
+      config: manifest.config,
       requiredEnv: manifest.requiredEnv,
       connections: manifest.connections,
       skills: manifest.skills
@@ -289,6 +295,8 @@ function toSiteIndexItem(manifest: RegistryManifest, config: CatalogConfig): Sit
     targets: manifest.targets,
     integrations: manifest.integrations,
     connections: manifest.connections,
+    env: manifest.env,
+    config: manifest.config,
     requiredEnv: manifest.requiredEnv,
     skills: manifest.skills,
     source: manifest.source,

@@ -21,12 +21,16 @@ Eve is the default target. Use Flue only if the user asks or the project already
 - Slack: a two-way Slack channel is on by default (pass `--no-slack` to opt out); add
   `--deliver slack` to also post a scheduled run's report to Slack
 
-## Wire credentials
+## Wire credentials and config
 
-Read the agent's requiredEnv and connections from https://www.atomeve.dev/index.json or
-its agent page. Never invent secret values, ask the user. On Eve, prefer a Vercel Connect
-connector or Vercel integration when supported, otherwise set Vercel project env vars. On
-Flue, use the project's runtime secrets.
+Read the agent's `env` (secrets: description, setup steps, url, validate check) and
+`config` (non-secret project settings, written into `agent/instructions.md`) from
+https://www.atomeve.dev/index.json, then follow the setup playbook in
+https://www.atomeve.dev/start.md: inspect installed CLIs and existing env first, ask all
+questions in one message up front, confirm before acting against a user account, and only
+run read-only validation calls with consent. Never invent secret values. On Eve,
+connections with auth `vercel-connect` are wired via Vercel Connect; `env`-auth
+connections read project env vars. On Flue, use the project's runtime secrets.
 
 ## Runtime config (Eve)
 

@@ -36,6 +36,24 @@ async function highlight(code: string, lang: string): Promise<string> {
   return hl.codeToHtml(code, { lang: SHIKI_LANGS[lang] ?? "text", theme: SHIKI_THEME });
 }
 
+// description is absent only for entries synthesized from a bare requiredEnv
+// name (agents not yet migrated to rich env metadata).
+export interface EnvVar {
+  name: string;
+  description?: string;
+  setup?: string;
+  url?: string;
+  validate?: string;
+  optional?: boolean;
+}
+
+export interface ConfigField {
+  name: string;
+  description: string;
+  example?: string;
+  optional?: boolean;
+}
+
 export interface RegistryItem {
   name: string;
   title: string;
@@ -46,6 +64,8 @@ export interface RegistryItem {
   targets: string[];
   integrations?: string[];
   connections?: { name: string; type: string; auth: string }[];
+  env?: EnvVar[];
+  config?: ConfigField[];
   requiredEnv?: string[];
   memory?: boolean;
   scheduled?: boolean;
@@ -246,7 +266,7 @@ export interface AgentTargetFiles {
   files: AgentFile[];
   skills: RemoteSkillRef[];
   connections: { name: string; type: string; auth: string }[];
-  requiredEnv: string[];
+  env: EnvVar[];
 }
 
 interface ResolvedPayload {
@@ -254,7 +274,7 @@ interface ResolvedPayload {
   meta?: {
     skills?: RemoteSkillRef[];
     connections?: { name: string; type: string; auth: string }[];
-    requiredEnv?: string[];
+    env?: EnvVar[];
   };
 }
 
@@ -294,7 +314,7 @@ export async function getAgentFiles(item: RegistryItem): Promise<AgentTargetFile
       files,
       skills: payload.meta?.skills ?? [],
       connections: payload.meta?.connections ?? [],
-      requiredEnv: payload.meta?.requiredEnv ?? [],
+      env: payload.meta?.env ?? [],
     },
   ];
 }

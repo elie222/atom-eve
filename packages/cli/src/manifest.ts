@@ -1,5 +1,5 @@
 import type { Target } from "@atom-eve/install-map";
-import type { Args, AtomEveConfig, AtomManifest, CliTarget, Delivery, RemoteSkillRef, Runtime } from "./types.js";
+import type { Args, AtomEveConfig, AtomManifest, CliTarget, ConfigFieldSpec, Delivery, EnvVarSpec, RemoteSkillRef, Runtime } from "./types.js";
 
 export function buildConfig(target: CliTarget, args: Args): AtomEveConfig {
   return {
@@ -36,6 +36,8 @@ export function validateManifest(value: unknown, repoPath: string): AtomManifest
     targets,
     dependencies: parseStringArray(record.dependencies, "dependencies"),
     targetDependencies: parseTargetDependencies(record.targetDependencies),
+    env: parseEnvSpecs(record.env),
+    config: parseConfigSpecs(record.config),
     requiredEnv: parseStringArray(record.requiredEnv, "requiredEnv"),
     skills: parseSkillRefs(record.skills),
     source: parseExternalSource(record.source)
@@ -88,6 +90,40 @@ function parseTargetDependencies(value: unknown): Partial<Record<Target, string[
   return {
     eve: parseStringArray(record.eve, "targetDependencies.eve")
   };
+}
+
+function parseEnvSpecs(value: unknown): EnvVarSpec[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new Error("atom.json env must be an array");
+  return value.map((entry) => {
+    if (!entry || typeof entry !== "object") throw new Error("atom.json env entries must be objects");
+    const record = entry as Record<string, unknown>;
+    if (typeof record.name !== "string" || !record.name) throw new Error("atom.json env entry is missing name");
+    return {
+      name: record.name,
+      description: typeof record.description === "string" ? record.description : undefined,
+      setup: typeof record.setup === "string" ? record.setup : undefined,
+      url: typeof record.url === "string" ? record.url : undefined,
+      validate: typeof record.validate === "string" ? record.validate : undefined,
+      optional: record.optional === true
+    };
+  });
+}
+
+function parseConfigSpecs(value: unknown): ConfigFieldSpec[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new Error("atom.json config must be an array");
+  return value.map((entry) => {
+    if (!entry || typeof entry !== "object") throw new Error("atom.json config entries must be objects");
+    const record = entry as Record<string, unknown>;
+    if (typeof record.name !== "string" || !record.name) throw new Error("atom.json config entry is missing name");
+    return {
+      name: record.name,
+      description: typeof record.description === "string" ? record.description : undefined,
+      example: typeof record.example === "string" ? record.example : undefined,
+      optional: record.optional === true
+    };
+  });
 }
 
 function parseSkillRefs(value: unknown): RemoteSkillRef[] {

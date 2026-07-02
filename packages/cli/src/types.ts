@@ -20,6 +20,22 @@ export interface RemoteSkillRef {
   ref: string;
 }
 
+export interface EnvVarSpec {
+  name: string;
+  description?: string;
+  setup?: string;
+  url?: string;
+  validate?: string;
+  optional?: boolean;
+}
+
+export interface ConfigFieldSpec {
+  name: string;
+  description?: string;
+  example?: string;
+  optional?: boolean;
+}
+
 export interface ExternalSource {
   type: "external-template";
   repo: string;
@@ -31,6 +47,9 @@ export interface AtomManifest extends InstallManifest {
   title?: string;
   dependencies: string[];
   targetDependencies: Partial<Record<Target, string[]>>;
+  env: EnvVarSpec[];
+  config: ConfigFieldSpec[];
+  // Deprecated: bare names from agents not yet migrated to `env`.
   requiredEnv: string[];
   skills: RemoteSkillRef[];
   source?: ExternalSource;
