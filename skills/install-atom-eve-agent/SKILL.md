@@ -23,9 +23,12 @@ Eve is the default target. Use Flue only if the user asks or the project already
 
 ## Wire credentials and config
 
-Read the agent's `env` (secrets: description, setup steps, url, validate check) and
-`config` (non-secret project settings, written into `agent/instructions.md`) from
-https://www.atomeve.dev/index.json, then follow the setup playbook in
+Read the agent's `env` (secrets: name, description, url, optional) and `config`
+(non-secret settings for the `<!-- project-config -->` block in `agent/instructions.md`)
+from https://www.atomeve.dev/index.json. Those are the summaries; the walkthrough is the
+agent's SETUP.md, installed into the project root (and shown on the agent page): how to
+obtain each credential, a read-only verification call for it, and where to store the
+value. Then follow the setup playbook in
 https://www.atomeve.dev/start.md: inspect installed CLIs and existing env first, ask all
 questions in one message up front, confirm before acting against a user account, and only
 run read-only validation calls with consent. Never invent secret values. On Eve,

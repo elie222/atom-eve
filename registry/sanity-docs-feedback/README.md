@@ -1,3 +1,17 @@
+---
+description: Turn reader feedback on Sanity-powered docs into draft fixes an editor can review before publishing.
+category: docs
+author:
+  name: Sanity Labs
+  url: https://github.com/sanity-labs
+integrations: [sanity, slack, vercel-connect]
+source:
+  type: external-template
+  repo: sanity-labs/sanity-eve-docs-agent
+  url: https://github.com/sanity-labs/sanity-eve-docs-agent
+  cloneUrl: https://github.com/sanity-labs/sanity-eve-docs-agent.git
+---
+
 # Sanity Docs Feedback
 
 ## What it does

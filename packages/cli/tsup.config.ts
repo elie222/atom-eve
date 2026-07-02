@@ -9,7 +9,12 @@ export default defineConfig({
   target: "node18",
   platform: "node",
   noExternal: [/^@atom-eve\//],
-  // src/index.ts already starts with a shebang, which esbuild preserves — no banner needed.
+  // The bundled `yaml` package resolves Node builtins through dynamic require,
+  // which esbuild's ESM output only supports when a real `require` exists.
+  // esbuild keeps the source shebang above the banner.
+  banner: {
+    js: 'import { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);',
+  },
   clean: true,
   dts: false,
 });

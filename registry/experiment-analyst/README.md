@@ -1,3 +1,12 @@
+---
+description: Know which A/B experiments won, which are still inconclusive, and what to do next.
+category: analytics
+author:
+  name: atom-eve
+integrations: [posthog]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Experiment Analyst
 
 ## What it does
@@ -12,6 +21,4 @@ Each run it:
 
 It is conservative: no winner is called for an experiment still running or short of significance. Roll-out suggestions are recommendations for you to approve.
 
-## Setup
-
-Create a PostHog personal API key with read access, and note your project ID. For EU cloud or self-hosted PostHog, set your region host.
+Setup lives in [SETUP.md](./SETUP.md).

@@ -2,18 +2,23 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { readLocalInstallFiles, walk, type InstallFileSpec } from "@atom-eve/install-map";
 import {
-  atomSchema,
   catalogConfigSchema,
+  readmeFrontmatterSchema,
+  setupFrontmatterSchema,
   taxonomySchema,
+  type AtomConnection,
   type AtomManifest,
   type CatalogConfig,
-  type Target,
+  type SetupFrontmatter,
   type Taxonomy
 } from "@atom-eve/schemas";
+import { parse as parseYaml } from "yaml";
 
 type RegistryManifest = AtomManifest & {
   repoPath: string;
   scheduled: boolean;
+  setup: SetupFrontmatter;
+  connections: AtomConnection[];
 };
 
 export interface RegistryFile extends InstallFileSpec {}
@@ -37,10 +42,9 @@ export interface RegistryItem extends SourceRegistryItem {
   meta: {
     atom: string;
     version: string;
-    env: RegistryManifest["env"];
-    config: RegistryManifest["config"];
-    requiredEnv: RegistryManifest["requiredEnv"];
-    connections: RegistryManifest["connections"];
+    env: SetupFrontmatter["env"];
+    config: SetupFrontmatter["config"];
+    connections: AtomConnection[];
     skills: RegistryManifest["skills"];
   };
 }
@@ -53,12 +57,10 @@ export interface SiteIndexItem {
   family: string;
   author: RegistryManifest["author"];
   version: string;
-  targets: Target[];
   integrations: string[];
-  connections: RegistryManifest["connections"];
-  env: RegistryManifest["env"];
-  config: RegistryManifest["config"];
-  requiredEnv: RegistryManifest["requiredEnv"];
+  connections: AtomConnection[];
+  env: SetupFrontmatter["env"];
+  config: SetupFrontmatter["config"];
   skills: RegistryManifest["skills"];
   source: RegistryManifest["source"];
   scheduled: boolean;
@@ -110,37 +112,167 @@ function toSourceRegistryItem(item: RegistryItem): SourceRegistryItem {
   };
 }
 
-export async function readManifests(rootDir: string, taxonomy?: Taxonomy): Promise<RegistryManifest[]> {
+export async function readManifests(rootDir: string, taxonomy: Taxonomy): Promise<RegistryManifest[]> {
   const registryDir = path.join(rootDir, "registry");
   const entries = await fs.readdir(registryDir, { withFileTypes: true }).catch(() => []);
   const manifests: RegistryManifest[] = [];
 
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
-    const manifestPath = path.join(registryDir, entry.name, "atom.json");
-    const rawText = await fs.readFile(manifestPath, "utf8").catch(() => undefined);
-    if (rawText === undefined) {
-      // In-progress scaffold with no manifest yet. Skip it rather than crash the
+    const name = entry.name;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) throw new Error(`registry/${name}: agent directories are kebab-case`);
+    const agentDir = path.join(registryDir, name);
+    const readme = await fs.readFile(path.join(agentDir, "README.md"), "utf8").catch(() => undefined);
+    if (readme === undefined) {
+      // In-progress scaffold with no README yet. Skip it rather than crash the
       // whole build, so a half-created agent never blocks generating the rest.
-      console.warn(`Skipping registry/${entry.name}: no atom.json yet`);
+      console.warn(`Skipping registry/${name}: no README.md yet`);
       continue;
     }
-    const raw = JSON.parse(rawText);
-    const parsed = atomSchema.parse(raw);
-    validateTaxonomy(parsed, taxonomy);
-    await validateReadme(path.join(registryDir, entry.name, "README.md"), parsed);
-    if (!isExternalTemplate(parsed)) {
-      await validateAgentStructure(path.join(registryDir, entry.name), parsed);
+
+    const manifest = parseAgentReadme(name, readme, taxonomy);
+
+    let setup: SetupFrontmatter = { env: [], config: [] };
+    let connections: AtomConnection[] = [];
+    if (!isExternalTemplate(manifest)) {
+      await validateAgentStructure(agentDir, manifest);
+      setup = await readSetup(agentDir, manifest);
+      connections = await deriveConnections(agentDir);
+      await validateEnvUsage(agentDir, manifest, setup);
+      await validateConfigBlock(agentDir, manifest, setup);
     }
-    const repoPath = `registry/${entry.name}`;
+
+    const repoPath = `registry/${name}`;
     manifests.push({
-      ...parsed,
+      ...manifest,
       repoPath,
-      scheduled: !isExternalTemplate(parsed) && await hasScheduleFiles(rootDir, repoPath)
+      scheduled: !isExternalTemplate(manifest) && await hasScheduleFiles(rootDir, repoPath),
+      setup,
+      connections
     });
   }
 
   return manifests.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// README.md is the agent's manifest: frontmatter carries the authored catalog
+// and install facts; the H1 is the title; the directory is the name; family
+// follows from the category via taxonomy.json.
+function parseAgentReadme(name: string, readme: string, taxonomy: Taxonomy): AtomManifest {
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(readme);
+  if (!match) throw new Error(`${name}: README.md is missing YAML frontmatter`);
+  let frontmatter;
+  try {
+    frontmatter = readmeFrontmatterSchema.parse(parseYaml(match[1]));
+  } catch (error) {
+    throw new Error(`${name}: README.md frontmatter is invalid: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  const body = readme.slice(match[0].length);
+  const title = /^#\s+(.+?)\s*$/m.exec(body)?.[1];
+  if (!title) throw new Error(`${name}: README.md needs an H1 title`);
+  if (!/^##\s+What it does\s*$/im.test(body)) throw new Error(`${name}: README.md is missing "## What it does"`);
+  if (/^##\s+Setup\s*$/im.test(body)) throw new Error(`${name}: README.md must omit "## Setup"; setup lives in SETUP.md`);
+
+  const category = taxonomy.categories.find((item) => item.id === frontmatter.category);
+  if (!category) throw new Error(`${name}: unknown category ${frontmatter.category}`);
+
+  return { ...frontmatter, name, title, family: category.family };
+}
+
+// SETUP.md: frontmatter declares the agent's env vars and project config; the
+// body is the walkthrough. Required for every installable agent so the site,
+// the CLI, and setup assistants all read one authored source.
+async function readSetup(agentDir: string, manifest: AtomManifest): Promise<SetupFrontmatter> {
+  const content = await fs.readFile(path.join(agentDir, "SETUP.md"), "utf8").catch(() => {
+    throw new Error(`${manifest.name} is missing SETUP.md`);
+  });
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(content);
+  if (!match) throw new Error(`${manifest.name} SETUP.md is missing YAML frontmatter`);
+  try {
+    return setupFrontmatterSchema.parse(parseYaml(match[1]));
+  } catch (error) {
+    throw new Error(`${manifest.name} SETUP.md frontmatter is invalid: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+// Connections are files (eve discovers them from the filesystem), so the
+// catalog derives them instead of asking authors to re-declare them.
+async function deriveConnections(agentDir: string): Promise<AtomConnection[]> {
+  const dir = path.join(agentDir, "agent", "connections");
+  const files = await walk(dir).catch(() => []);
+  const connections: AtomConnection[] = [];
+  for (const file of files.filter((f) => f.endsWith(".ts")).sort()) {
+    const content = await fs.readFile(file, "utf8");
+    const type = content.includes("defineOpenAPIConnection")
+      ? "openapi"
+      : content.includes("defineMcpClientConnection")
+        ? "mcp"
+        : undefined;
+    if (!type) {
+      throw new Error(`${path.relative(agentDir, file)} uses an unrecognized connection helper; extend deriveConnections`);
+    }
+    connections.push({
+      name: path.basename(file, ".ts"),
+      type,
+      // Vercel Connect connections may also read env for extras, so check the
+      // Connect import first.
+      auth: content.includes("@vercel/connect")
+        ? "vercel-connect"
+        : content.includes("process.env.")
+          ? "env"
+          : "none"
+    });
+  }
+  return connections;
+}
+
+// Runtime env vars the framework itself owns; agent code may read these
+// without declaring them in SETUP.md.
+const UNDECLARED_ENV_ALLOWLIST = new Set(["AGENT_MODEL", "NODE_ENV", "VERCEL", "CI"]);
+
+// Every env var the shipped code reads must be declared in SETUP.md, so the
+// setup story can never silently miss a credential. The reverse is allowed:
+// declared vars may be consumed by sandboxed CLIs rather than process.env.
+async function validateEnvUsage(agentDir: string, manifest: AtomManifest, setup: SetupFrontmatter) {
+  const declared = new Set(setup.env.map((entry) => entry.name));
+  const files = await walk(path.join(agentDir, "agent")).catch(() => []);
+  for (const file of files.filter((f) => f.endsWith(".ts"))) {
+    const content = await fs.readFile(file, "utf8");
+    for (const match of content.matchAll(/process\.env(?:\.([A-Z][A-Z0-9_]*)|\[["']([A-Z][A-Z0-9_]*)["']\])/g)) {
+      const name = (match[1] ?? match[2])!;
+      if (declared.has(name) || UNDECLARED_ENV_ALLOWLIST.has(name)) continue;
+      throw new Error(
+        `${manifest.name}: ${path.relative(agentDir, file)} reads process.env.${name}, which SETUP.md does not declare`
+      );
+    }
+  }
+}
+
+const CONFIG_BLOCK_PATTERN = /<!-- project-config -->\n([\s\S]*?)<!-- \/project-config -->/;
+
+// Each declared config field must have a matching line in the
+// <!-- project-config --> block of agent/instructions.md, so the setup story
+// and the runtime prompt cannot drift apart.
+async function validateConfigBlock(agentDir: string, manifest: AtomManifest, setup: SetupFrontmatter) {
+  if (setup.config.length === 0) return;
+  const instructions = await fs.readFile(path.join(agentDir, "agent", "instructions.md"), "utf8").catch(() => "");
+  const block = CONFIG_BLOCK_PATTERN.exec(instructions)?.[1];
+  if (!block) {
+    throw new Error(`${manifest.name}: SETUP.md declares config but agent/instructions.md has no <!-- project-config --> block`);
+  }
+  const blockLines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+  const declared = setup.config.map((field) => field.name);
+  for (const name of declared) {
+    if (!blockLines.some((line) => line.startsWith(`${name}:`))) {
+      throw new Error(`${manifest.name}: project-config block is missing the "${name}:" line SETUP.md declares`);
+    }
+  }
+  for (const line of blockLines) {
+    if (!declared.some((name) => line.startsWith(`${name}:`))) {
+      throw new Error(`${manifest.name}: project-config line "${line}" has no matching config entry in SETUP.md`);
+    }
+  }
 }
 
 export async function createRegistryItem(rootDir: string, manifest: RegistryManifest): Promise<RegistryItem> {
@@ -155,9 +287,8 @@ export async function createRegistryItem(rootDir: string, manifest: RegistryMani
     meta: {
       atom: manifest.name,
       version: manifest.version,
-      env: manifest.env,
-      config: manifest.config,
-      requiredEnv: manifest.requiredEnv,
+      env: manifest.setup.env,
+      config: manifest.setup.config,
       connections: manifest.connections,
       skills: manifest.skills
     }
@@ -169,7 +300,7 @@ function registryItemName(manifest: RegistryManifest): string {
 }
 
 function dependenciesForManifest(manifest: RegistryManifest): string[] {
-  return [...new Set([...manifest.dependencies, ...(manifest.targetDependencies.eve ?? [])])].sort();
+  return [...new Set(manifest.dependencies)].sort();
 }
 
 function isExternalTemplate(manifest: Pick<RegistryManifest, "source">): boolean {
@@ -186,35 +317,8 @@ async function readCatalogConfig(rootDir: string): Promise<CatalogConfig> {
   return catalogConfigSchema.parse(raw);
 }
 
-function validateTaxonomy(manifest: AtomManifest, taxonomy?: Taxonomy) {
-  if (!taxonomy) return;
-  if (!taxonomy.families.includes(manifest.family)) {
-    throw new Error(`${manifest.name} uses unknown family ${manifest.family}`);
-  }
-  const category = taxonomy.categories.find((item) => item.id === manifest.category);
-  if (!category) throw new Error(`${manifest.name} uses unknown category ${manifest.category}`);
-  if (category.family !== manifest.family) {
-    throw new Error(`${manifest.name} category ${manifest.category} belongs to ${category.family}, not ${manifest.family}`);
-  }
-}
-
-async function validateReadme(readmePath: string, manifest: AtomManifest) {
-  const content = await fs.readFile(readmePath, "utf8").catch(() => {
-    throw new Error(`${manifest.name} is missing README.md`);
-  });
-  const requiredSections = isExternalTemplate(manifest) ? ["What it does"] : ["What it does", "Setup"];
-  for (const section of requiredSections) {
-    const pattern = new RegExp(`^##\\s+${escapeRegExp(section)}\\s*$`, "im");
-    if (!pattern.test(content)) throw new Error(`${manifest.name} README.md is missing "## ${section}"`);
-  }
-
-  if (isExternalTemplate(manifest) && /^##\s+Setup\s*$/im.test(content)) {
-    throw new Error(`${manifest.name} README.md must omit "## Setup"; external setup is generated from atom.json source.cloneUrl`);
-  }
-}
-
 const AGENT_STRUCTURE = {
-  rootFiles: new Set(["atom.json", "README.md"]),
+  rootFiles: new Set(["README.md", "SETUP.md"]),
   rootDirs: new Set(["agent"]),
   agentFiles: new Set(["agent.ts", "instructions.md"]),
   agentDirs: new Set(["tools", "channels", "sandbox", "schedules", "skills", "connections", "lib", "evals"])
@@ -292,12 +396,10 @@ function toSiteIndexItem(manifest: RegistryManifest, config: CatalogConfig): Sit
     family: manifest.family,
     author: manifest.author,
     version: manifest.version,
-    targets: manifest.targets,
     integrations: manifest.integrations,
     connections: manifest.connections,
-    env: manifest.env,
-    config: manifest.config,
-    requiredEnv: manifest.requiredEnv,
+    env: manifest.setup.env,
+    config: manifest.setup.config,
     skills: manifest.skills,
     source: manifest.source,
     scheduled: manifest.scheduled,

@@ -4,7 +4,7 @@ Read recent updates from this project's configured Slack channel and draft a dai
 
 You are read-only and draft-first. Use Slack data only to understand recent team activity. Never post the digest, reply in threads, react, change channel settings, or claim that a message was sent.
 
-When Slack auth, channel access, or required environment variables are missing, stop and report the blocker clearly. Do not invent channel activity.
+If Slack auth or channel access fails, stop and report the blocker. Do not invent channel activity.
 
 Write a concise Markdown digest with:
 

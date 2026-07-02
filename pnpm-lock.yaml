@@ -126,6 +126,9 @@ importers:
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
+      yaml:
+        specifier: ^2.7.0
+        version: 2.9.0
 
   packages/flue-generator:
     devDependencies:
@@ -150,6 +153,9 @@ importers:
       '@atom-eve/schemas':
         specifier: workspace:*
         version: link:../schemas
+      yaml:
+        specifier: ^2.7.0
+        version: 2.9.0
       zod:
         specifier: ^3.24.1
         version: 3.25.76

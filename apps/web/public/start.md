@@ -1,8 +1,9 @@
 # Atom Eve — Quick Start
 
 Atom Eve is an open-source registry of installable AI agents for **eve.dev** and **Flue** projects
-— like shadcn, but for agents. Each agent is a folder plus an `atom.json`
-manifest that declares what it does and which environment keys it needs.
+— like shadcn, but for agents. Each agent is a folder holding a `README.md` (what it is, with
+its manifest in the frontmatter), a `SETUP.md` (what it needs and how to wire it), and the
+`agent/` source that installs into your project.
 
 Browse the full catalog at **https://atomeve.dev**.
 
@@ -49,15 +50,13 @@ Every agent declares what it needs in the registry: `env` (secrets) and `config`
 project settings). You (the coding agent) do the setup; the user only handles decisions and the
 few steps that genuinely require their browser or account.
 
-1. **Read what the agent needs.** Fetch `https://www.atomeve.dev/index.json` (a top-level `items`
-   array; match on `name`) and find the agent.
-   - `env` entries are secrets: `name`, `description` (what the value is), `setup` (how to obtain
-     it), `url` (where), `validate` (a read-only check that proves it works), and `optional`.
-   - `config` entries are non-secret project settings (a site, a property, a repo) with `name`,
-     `description`, `example`, and `optional`. They are written into `agent/instructions.md`, which
-     is where the installed agent reads them.
-   - Agents not yet migrated declare plain `requiredEnv` names instead of `env`: same handling,
-     just without the per-var guidance.
+1. **Read what the agent needs.** Two sources, one authored story:
+   - `https://www.atomeve.dev/index.json` (a top-level `items` array; match on `name`) lists each
+     agent's `env` (secrets: `name`, `description`, `url`, `optional`) and `config` (non-secret
+     project settings that go into the `<!-- project-config -->` block in
+     `agent/instructions.md`).
+   - The agent's `SETUP.md` is the walkthrough: how to obtain, verify, and store every credential.
+     It installs into the project root; run the install first and read it from there.
    - `connections` with auth `vercel-connect` (e.g. Slack) are wired in the Vercel dashboard via
      Connect. Connections with auth `env` wire themselves from env vars at runtime; there is
      nothing to register anywhere.
@@ -82,7 +81,7 @@ few steps that genuinely require their browser or account.
    not installed. If a needed CLI is missing, offer to install it or fall back to the dashboard
    steps; never leave a dead end.
 6. **Browser steps: be exact.** When a step only exists in a dashboard, give the user the exact
-   URL and click path from the `setup` field and say exactly what to enter where, including which
+   URL and click path from the SETUP.md walkthrough and say exactly what to enter where, including which
    email or ID to paste (e.g. "add this service account email as a user in Search Console →
    Settings → Users and permissions"). Tell them what, if anything, to paste back.
 7. **Store secrets safely.** Local runs: write `.env.local` (gitignored), but note that
@@ -93,7 +92,7 @@ few steps that genuinely require their browser or account.
    quotes and backslashes survive dotenv parsing. If a key file was written to disk on the way,
    put it outside the project directory and delete it after inlining. Never invent a value, never
    echo a secret back to the user, never commit one.
-8. **Validate with consent.** Each env entry's `validate` field describes a read-only check.
+8. **Validate with consent.** SETUP.md describes a read-only verification check per credential.
    Before using the user's credentials for the first time, ask once for the whole batch: name
    each call, note that it is read-only, and flag anything that could cost money on a metered API.
    On a yes, run the checks and report per credential. If one fails, show the actual API error,
@@ -175,5 +174,6 @@ required keys, integrations, and install command.
 
 ## Publish your own
 
-Every agent is a folder + an `atom.json` manifest. Fork the template, open a PR, and it's
-auto-listed on merge. See the repo: **https://github.com/elie222/atom-eve**.
+Every agent is a folder: a `README.md` with its manifest in the frontmatter, a `SETUP.md`, and the
+`agent/` source. Fork the template, open a PR, and it's auto-listed on merge. See the repo:
+**https://github.com/elie222/atom-eve**.

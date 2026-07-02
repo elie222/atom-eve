@@ -20,12 +20,12 @@ export interface RemoteSkillRef {
   ref: string;
 }
 
+// Parsed from SETUP.md frontmatter (the registry build validates it; the CLI
+// parses tolerantly for display).
 export interface EnvVarSpec {
   name: string;
   description?: string;
-  setup?: string;
   url?: string;
-  validate?: string;
   optional?: boolean;
 }
 
@@ -34,6 +34,11 @@ export interface ConfigFieldSpec {
   description?: string;
   example?: string;
   optional?: boolean;
+}
+
+export interface SetupInfo {
+  env: EnvVarSpec[];
+  config: ConfigFieldSpec[];
 }
 
 export interface ExternalSource {
@@ -46,11 +51,6 @@ export interface ExternalSource {
 export interface AtomManifest extends InstallManifest {
   title?: string;
   dependencies: string[];
-  targetDependencies: Partial<Record<Target, string[]>>;
-  env: EnvVarSpec[];
-  config: ConfigFieldSpec[];
-  // Deprecated: bare names from agents not yet migrated to `env`.
-  requiredEnv: string[];
   skills: RemoteSkillRef[];
   source?: ExternalSource;
 }

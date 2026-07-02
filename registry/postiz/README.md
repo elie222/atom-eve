@@ -1,3 +1,16 @@
+---
+description: Turns your website, live trends, and past post results into on-brand social posts, drafts and schedules them across your Postiz channels, and reports what worked.
+category: content
+author:
+  name: atom-eve
+integrations: [postiz, agent-browser, last30days, slack]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4", "@vercel/connect@^0.2.10"]
+skills:
+  - ref: gitroomhq/postiz-agent@postiz
+  - ref: vercel-labs/agent-browser@agent-browser
+  - ref: mvanhorn/last30days-skill@last30days
+---
+
 # Postiz Social Scheduler
 
 ## What it does
@@ -14,10 +27,4 @@ Ask it to fill the next several months in one pass and it drafts and schedules t
 
 Every claim traces to the site, its research, or the numbers it pulled; anything it cannot verify it flags rather than guessing.
 
-## Setup
-
-1. Connect your social channels in Postiz (a one-time OAuth per channel in Postiz), then get an API key at [platform.postiz.com/settings](https://platform.postiz.com/settings) (Settings, then Reveal). Self-hosting Postiz? Point it at your instance with `POSTIZ_API_URL`.
-2. Set the site, brand voice, target platforms, and cadence in `agent/instructions.md`.
-3. Connect Slack in Vercel and set the review channel so it can post the plan for approval.
-
-History accumulates under `reports/postiz/`; keep it between runs, since the results loop depends on it.
+Setup lives in [SETUP.md](./SETUP.md).

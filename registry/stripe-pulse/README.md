@@ -1,3 +1,12 @@
+---
+description: Writes a grounded weekly revenue and churn pulse from Stripe facts, cross-references at-risk customers against PostHog engagement, and posts it to Slack.
+category: finance
+author:
+  name: atom-eve
+integrations: [stripe, posthog, slack]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4", "@vercel/connect@^0.2.10"]
+---
+
 # Stripe Revenue & Churn Pulse
 
 ## What it does
@@ -11,10 +20,4 @@ Gives you a weekly read on where revenue and churn are heading, posted to Slack.
 
 Every number traces back to retrieved data; anything it cannot find is flagged as missing, not guessed. It only posts the pulse, and never changes anything in Stripe or PostHog.
 
-## Setup
-
-- A restricted, read-only Stripe key.
-- Your PostHog CLI credentials for reading product engagement.
-- Connect Slack in Vercel so it can post; it authenticates through Vercel Connect and never sees a token.
-
-Set the lookback window and pulse format in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

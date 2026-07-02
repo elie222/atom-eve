@@ -36,6 +36,7 @@
     "@atom-eve/flue-generator": "workspace:*",
     "@atom-eve/install-map": "workspace:*",
     "tsup": "8.5.1",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "yaml": "^2.7.0"
   }
 }

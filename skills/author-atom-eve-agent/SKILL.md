@@ -1,6 +1,6 @@
 ---
 name: author-atom-eve-agent
-description: Use when authoring or contributing a NEW Atom Eve agent to the registry (not installing an existing one) - designing what it does, wiring its capability and connections, and writing instructions.md, atom.json, and the README. Triggers include "build a new Atom Eve agent", "contribute an agent", "add a new agent to the registry", "author an Atom Eve agent". To install an existing agent, use install-atom-eve-agent instead.
+description: Use when authoring or contributing a NEW Atom Eve agent to the registry (not installing an existing one) - designing what it does, wiring its capability and connections, and writing the README, SETUP.md, and agent/ source. Triggers include "build a new Atom Eve agent", "contribute an agent", "add a new agent to the registry", "author an Atom Eve agent". To install an existing agent, use install-atom-eve-agent instead.
 ---
 
 # Author an Atom Eve agent
@@ -28,18 +28,26 @@ facts; the model does the reasoning and the writing. Never bake copy or decision
 
 ## The pattern (headlines; `AGENTS.md` has the detail)
 
-- **Structure.** `registry/<agent>/` holds `atom.json`, `README.md`, and `agent/` (`instructions.md`
-  plus optional `connections/`, `schedules/`, `sandbox/`, `tools/`, `skills/`). See "Source Layout".
-- **Capability, in priority order:** a CLI in the sandbox + a usage skill > an eve connection
-  (MCP/OpenAPI) > a custom tool. See "Giving an agent capability".
+- **Structure.** `registry/<agent>/` holds exactly three things: `README.md` (manifest in its
+  frontmatter, pitch in the body), `SETUP.md` (env/config facts in frontmatter, walkthrough in the
+  body), and `agent/` (`instructions.md`, which opens with a `<!-- project-config -->` block, plus
+  optional `connections/`, `schedules/`, `sandbox/`, `tools/`, `skills/`, `lib/`). The build derives
+  name, title, family, and connections. See "Anatomy of an Agent".
+- **Capability: walk the ladder, stop at the first rung that fits.** 1) A good CLI exists: run it
+  in the sandbox + a usage skill. 2) A hosted MCP server exists: MCP connection, narrowed with
+  `tools.allow`. 3) A small known API surface: plain `defineTool` with a direct fetch, shared
+  client code in `agent/lib/`. 4) Big API surface, no CLI, no MCP: OpenAPI connection, the last
+  resort, narrowed with `operations.allow`. See "Giving an agent capability".
 - **Be opinionated.** Wire every data source the agent needs and make them all required; name a
   **primary** (first-party ground truth) and a **secondary** (competitive / gap) rather than marking
   either optional. Only a stack-dependent write destination (a GitHub blog vs a CMS) is optional.
-- **Config in one place.** What the operator sets (site, domain, repo, keywords) lives in
-  `instructions.md`; the schedule's prompt stays generic and refers to "the configured X".
+- **Config in one place.** What the operator sets (site, domain, repo, keywords) lives in the
+  `<!-- project-config -->` block at the top of `instructions.md`, mirrored one-to-one by
+  SETUP.md `config`; the schedule's prompt stays generic and refers to "the configured X".
 - **`instructions.md` is addressed to the agent** in the second person. No credentials, no
   marketing tone, no "edit this after install".
-- **README: use the `agent-readme` skill.** Value-led "What it does", skimmable, one standard Setup.
+- **README: use the `agent-readme` skill.** Value-led "What it does", skimmable, no Setup section.
+  Everything the agent needs (env, config, the wiring walkthrough) goes in SETUP.md instead.
 
 ## Verify
 

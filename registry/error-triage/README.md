@@ -1,3 +1,12 @@
+---
+description: Pulls recent Sentry issues and turns them into a prioritized debugging report.
+category: observability
+author:
+  name: atom-eve
+integrations: [sentry]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Error Triage
 
 ## What it does
@@ -10,8 +19,4 @@ Each run it:
 - ranks by user impact, volume, growth, and critical-path tags rather than raw event count
 - returns top issue groups with suggested owners, evidence, reproduction clues, and first debugging steps
 
-## Setup
-
-Create a Sentry organization token with read access to events, projects, releases, and issue data.
-
-Set the organization, project, environment, release filters, and priority rules in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

@@ -1,3 +1,12 @@
+---
+description: Get a ready-to-review daily standup digest of priorities, active threads, blockers, and wins drawn from your Slack channel.
+category: productivity
+author:
+  name: atom-eve
+integrations: [slack]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Standup Bot
 
 ## What it does
@@ -12,6 +21,4 @@ Hands you a ready-to-review daily standup digest drawn from your team's Slack ch
 
 Every item is grounded in observed messages, and a quiet channel gets a minimal digest rather than padding.
 
-## Setup
-
-Create a Slack app whose bot token can read the channel you want summarized, then invite the bot to that channel.
+Setup lives in [SETUP.md](./SETUP.md).

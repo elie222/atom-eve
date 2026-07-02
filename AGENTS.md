@@ -4,10 +4,11 @@ This repo is an installable agent registry. Treat `registry/<agent>/...` as the 
 
 ## Start Here
 
-1. Read `README.md` for the current repository workflow.
-2. Read `registry/<agent>/atom.json` for catalog metadata, supported targets, env vars, and connections.
-3. Read `registry/<agent>/README.md` for human setup and usage.
-4. Edit the agent under `registry/<agent>/agent/` — a real eve agent folder copied verbatim on install.
+1. Read "Anatomy of an Agent" below — the three parts every agent is made of, what the build
+   derives, and what it enforces.
+2. Read `registry/<agent>/README.md` (the manifest is its frontmatter) and
+   `registry/<agent>/SETUP.md` (what the agent needs and how to wire it).
+3. Edit the agent under `registry/<agent>/agent/` — a real eve agent folder copied verbatim on install.
 
 Skills are the task entry points; this file is the detailed reference they point back to:
 
@@ -66,25 +67,24 @@ script, not an agent. **Never bake judgment or copy into tool code** — no `rec
 `classify*` / `score*` functions that map an input to a hardcoded output string. Tools, CLIs, and
 connections return raw facts; the model does the reasoning and writing.
 
-Give the agent a real capability, in this priority:
+Give the agent a real capability by walking this decision ladder and stopping at the first rung
+that fits:
 
-1. **CLI in the sandbox + a usage skill.** When the service has a good CLI (`posthog-cli`, `stripe`,
-   `gh`, …), run it via the agent's sandbox and document the workflow in `instructions.md` or a skill.
+1. **Good CLI exists → run it in the sandbox + a usage skill.** (`posthog-cli`, `stripe`, `gh`, …).
    CLIs give **progressive disclosure** (`<cli> search → info → call`) — the model pulls only the
    schema it needs, so the full API surface is reachable at near-zero prompt cost.
-2. **eve connection (MCP or OpenAPI)** (`agent/connections/*.ts`). When the service exposes an MCP
-   server or an OpenAPI document but no good CLI, wire a connection instead of hand-rolling an HTTP
-   client. eve brokers auth and the model discovers tools on demand via the built-in
-   `connection_search`, so a connection is progressive-disclosure too, **not** a preloaded catalog.
-   Narrow the surface with `tools.allow` (MCP) or `operations.allow` (OpenAPI), and gate writes with an
-   `approval` policy. Example: `registry/backlink-prospector/agent/connections/dataforseo.ts`.
-3. **Custom `defineTool` (the focused exception).** Only when there is no CLI and no usable contract,
-   or for a single validated write you want the model laser-focused on, or to wrap non-HTTP logic.
-   Returns raw facts / performs one action. Do not hand-roll an HTTP client for an API the service
-   already exposes via MCP/OpenAPI — that is a connection.
-
-So the ordering is **CLI > connection > custom tool**. Reach for a custom tool when no contract
-exists, not as the default wrapper for a hosted API.
+2. **Hosted MCP server exists → MCP connection** (`agent/connections/*.ts`,
+   `defineMcpClientConnection`). eve brokers auth and the model discovers tools via the built-in
+   `connection_search`. Narrow the surface to the tools the agent actually uses with `tools.allow`,
+   and gate writes with an `approval` policy. Example:
+   `registry/seo-improver/agent/connections/dataforseo.ts`.
+3. **Small known API surface (a handful of calls) → plain `defineTool` with a direct fetch.**
+   Shared client code (auth, request helper) lives in `agent/lib/`. Even when the service publishes
+   a spec, pinning an OpenAPI contract for two endpoints is more ceremony than two tools. Example:
+   `registry/seo-improver/agent/tools/query_search_analytics.ts` +
+   `agent/lib/search-console.ts`.
+4. **Big API surface, no CLI, no MCP → OpenAPI connection.** The last resort; narrow it with
+   `operations.allow`.
 
 **Be opinionated; no optional data sources.** Wire every source the agent needs and make them all
 required; when two complement each other, set up **both** rather than marking one optional. Give
@@ -102,34 +102,66 @@ Registry agents ship with free env-sourced creds; Connect also vaults static key
 token request, so we leave adopting it to the user. Note `auth.getToken` only emits `Bearer`, so
 Basic-auth services (e.g. DataForSEO) must resolve the key inside a `headers` callback either way.
 
-## Source Layout
+## Anatomy of an Agent
 
-Each agent lives in its own folder. The folder holds only `atom.json`, `README.md`, and `agent/`.
-The `agent/` directory is a **real eve agent folder**, copied verbatim on install to `~/agent/`.
+An agent is one directory, `registry/<name>/`, kebab-case — **the directory name is the agent's
+name**. It holds exactly three things; `pnpm check` rejects anything else.
 
 ```text
 registry/<agent>/
-  atom.json
-  README.md
-  agent/
-    instructions.md
-    agent.ts            (optional) defineAgent({ model: ... }) to pin a non-default model
-    tools/  channels/  sandbox/  schedules/  skills/  connections/  lib/  evals/   (all optional)
+  README.md     what it is  — manifest in frontmatter, pitch in the body
+  SETUP.md      what it needs — env/config facts in frontmatter, walkthrough in the body
+  agent/        what it does — a real eve agent folder, copied verbatim on install to ~/agent/
 ```
 
-This structure is enforced by the generator (`validateAgentStructure`):
+**1. README.md — the manifest and the pitch.**
 
-- The agent root may contain only `atom.json`, `README.md`, and `agent/`.
-- `agent/` requires `instructions.md`, and otherwise allows only `agent.ts` and the directories
-  `tools/ channels/ sandbox/ schedules/ skills/ connections/ lib/ evals/`.
+- Frontmatter: `description` (one outcome-led sentence; the catalog card), `category` (an id from
+  `taxonomy.json`), `integrations` (display tags). Optional: `author`, `dependencies` (npm
+  packages the agent needs), `skills` (remote skills, see "Skills: Owned And Remote").
+- Body: `# Title` H1, then `## What it does` — the outcome first, short bullets. No `## Setup`
+  section (the build rejects it), no install commands, no env lists.
+- Derived, never authored: `name` (directory), `title` (H1), `family` (taxonomy via category),
+  `connections` (from `agent/connections/*.ts`).
+- Use the `agent-readme` skill before writing or editing a README body.
 
-Custom *files* inside an allowed directory (e.g. extra `lib/` or `tools/` modules) are fine, but
-unexpected folders or stray files will fail `pnpm check`. Sandbox setup scripts live flat at
-`agent/sandbox/workspace/<setup>.sh` (no `scripts/` nesting).
+**2. SETUP.md — what it needs.** Installs into the user's project root.
 
-Keep `atom.json` small. It is catalog metadata, not runtime config. Put behavior in source files. Cron timing belongs in `agent/schedules/*`, not in `atom.json`.
+- Frontmatter `env`: every secret — `name` (SCREAMING_SNAKE), `description` (one line), `url`
+  (where it comes from), `optional`. Vars consumed by sandboxed CLIs (a `gh` token) are declared
+  here too.
+- Frontmatter `config`: every non-secret project setting — `name`, `description`, `example`,
+  `optional`.
+- Body: the walkthrough — how to obtain each credential (exact CLI commands where they exist, the
+  dashboard click path where they don't), one read-only verification call per credential, and how
+  to store the values.
 
-Write `atom.json` titles, descriptions, and the opening of each agent README for users browsing the catalog: lead with the outcome the agent helps with, not implementation details such as storage backends, files written, or framework internals. Do not append "Agent" to catalog titles or README H1s unless it is part of a proper name.
+**3. agent/ — the shipped source.**
+
+- `instructions.md` (required) opens with the project-config block — one `Name: value` line per
+  SETUP.md config field, values `not set` in the registry:
+
+  ```text
+  <!-- project-config -->
+  Search Console property: not set
+  <!-- /project-config -->
+  ```
+
+  The rest is the runtime prompt (see "Installed Agents Are Local Templates").
+- Allowed alongside it: `agent.ts` (only to pin a model) and the directories
+  `tools/ channels/ sandbox/ schedules/ skills/ connections/ lib/ evals/`. Custom files inside an
+  allowed directory are fine; stray files or folders fail the build. Sandbox setup scripts live
+  flat at `agent/sandbox/workspace/<setup>.sh` (no `scripts/` nesting).
+
+**What the build enforces** (`pnpm check`): the structure above; both frontmatters against
+`packages/schemas`; every `process.env.X` read under `agent/` is declared in SETUP.md `env`
+(declared-but-unread is allowed, for CLI-consumed vars); the project-config block and SETUP.md
+`config` match one-to-one; the README has an H1 and `## What it does` and a valid `category`.
+
+Write descriptions and the opening of each README for users browsing the catalog: lead with the
+outcome the agent helps with, not implementation details such as storage backends, files written,
+or framework internals. Do not append "Agent" to catalog titles or README H1s unless it is part of
+a proper name.
 
 ## Agent READMEs
 
@@ -145,27 +177,27 @@ the third person — write "You are…", "Use…", "Do not…", not "This agent 
 reflects…". (Third-person references to a *tool* are fine: "The X tool only reads data; it does not
 send email.")
 
-Keep `instructions.md` purely for runtime behavior. Do not include user-facing setup notes,
-maintainer guidance, or instructions to edit the file after install. Put customization guidance in
-the agent README's `## Setup` section, and let the CLI point users to the README plus generic next
-steps after install. The installed prompt may refer to configured project resources, but it should
-not explain how a human should configure those resources.
+Keep `instructions.md` purely for runtime behavior. Beyond the project-config block, do not include
+user-facing setup notes, maintainer guidance, or instructions to edit the file after install — that
+all lives in SETUP.md. The installed prompt consumes the project-config values as fact; it should
+not explain how a human configures them, and it should not carry "if X is missing, report back Y"
+setup protocols — the prompt is the user's to shape after install.
 
 This includes **credentials**: never name secret env vars or explain auth wiring in the prompt
 (`authenticates from DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD`, `gh authenticates from GH_TOKEN`,
 `you never see the credentials`). The runtime injects those; the agent never reads or types them, so
-naming them is dead weight. Declare secrets in `atom.json` `requiredEnv` and document them in the
-README `## Setup`. In the prompt, just say to use the connection or CLI and, if it is unauthorized or
-errors, to stop and report the blocker. Runtime *usage* the agent actively controls stays (which
-tool/connection to use, a `-R owner/repo` target, a `--host`/region flag) — the credential source
-does not.
+naming them is dead weight. Declare secrets in SETUP.md `env` frontmatter and explain how to obtain
+them in its body. In the prompt, just say to use the tool, connection, or CLI and, if it is
+unauthorized or errors, to stop and report the blocker. Runtime *usage* the agent actively controls
+stays (which tool/connection to use, a `-R owner/repo` target, a `--host`/region flag) — the
+credential source does not.
 
 Prefer wording like:
 
 - "You are a SEO audit agent." (state the role directly; don't prefix it with "this project's")
 - "Audit this project's configured site..." (keep "this project's" for the user's real resources —
   site, repo, Stripe account, open PRs — where it carries meaning)
-- "If no site, URL, or sitemap is configured, stop and say what needs to be configured..."
+- "Your project configuration is the `project-config` block at the top of this file."
 
 Avoid wording like:
 
@@ -190,9 +222,9 @@ repo's catalog docs and install docs, not in installed agent behavior.
 Instructions live once in `agent/instructions.md`. A schedule's trigger prompt lives inline in its
 `defineSchedule({ markdown })` — do not copy long behavior text into schedules.
 
-Operator config (site, domain, repo, keywords) lives in `agent/instructions.md` too; the schedule's
-`markdown` stays generic ("the configured X") and the README's `## Setup` points at
-`instructions.md`, never a schedule file.
+Operator config (site, domain, repo, keywords) lives in the project-config block at the top of
+`agent/instructions.md`; the schedule's `markdown` stays generic ("the configured X") and SETUP.md
+points at the block, never at a schedule file.
 
 ## Skills: Owned And Remote
 
@@ -204,15 +236,16 @@ install (Eve → `agent/skills/`, Flue → `src/skills/<agent>-<name>/SKILL.md`)
 agent's own operational loop. We may also publish an owned skill to skills.sh for reach.
 
 **Remote skills** are cross-cutting expertise (e.g. a marketing playbook) shared across many
-agents. Do not copy a third-party skill into this repo. Declare it in `atom.json`:
+agents. Do not copy a third-party skill into this repo. Declare it in the README frontmatter:
 
-```jsonc
-"skills": [{ "ref": "coreyhaines31/marketingskills@copywriting" }]
+```yaml
+skills:
+  - ref: coreyhaines31/marketingskills@copywriting
 ```
 
 When an agent's capability is a CLI with a published usage skill (e.g.
-`vercel-labs/agent-browser@agent-browser`), declare that skill in `atom.json` `skills` and let the
-model load it on demand. Do not inline the CLI's command reference into `instructions.md` — keep a
+`vercel-labs/agent-browser@agent-browser`), declare that skill in the README frontmatter and let
+the model load it on demand. Do not inline the CLI's command reference into `instructions.md` — keep a
 brief pointer to the skill plus the agent-specific caveats (re-snapshot, screenshot paths).
 
 The `ref` is the skills.sh install id: `owner/repo`, optionally `@skill` to pick one skill from a
@@ -287,9 +320,8 @@ endpoints exist in the build workspace. The Vercel build command does this expli
 
 Future PRs should mostly review:
 
-- `registry/<agent>/...`
-- `atom.json`
-- `README.md`
+- `registry/<agent>/README.md` and `registry/<agent>/SETUP.md`
+- `registry/<agent>/agent/...`
 
 If a PR contains generated JSON content blobs, remove them from the commit and run `pnpm generate` locally only for validation.
 

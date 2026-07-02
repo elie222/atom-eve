@@ -1,3 +1,12 @@
+---
+description: Find where users drop off in your funnel and what to fix to convert more of them.
+category: analytics
+author:
+  name: atom-eve
+integrations: [posthog]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Funnel Analyst
 
 ## What it does
@@ -10,8 +19,4 @@ Each run it:
 - verifies the events and properties it uses actually exist before running the analysis
 - returns findings ordered by severity: the biggest drop-off step and the retention trend, with recommended fixes and a follow-up analysis prompt
 
-## Setup
-
-Create a PostHog personal API key with read access, and note your project ID. For EU cloud or self-hosted PostHog, set your region host.
-
-Give the agent your business context and real product event names in `agent/instructions.md` so the funnel matches your product.
+Setup lives in [SETUP.md](./SETUP.md).

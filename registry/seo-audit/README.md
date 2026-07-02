@@ -1,3 +1,14 @@
+---
+description: Get a prioritized, fix-it-today report of the SEO and content problems on your site.
+category: seo
+author:
+  name: atom-eve
+integrations: [agent-browser]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
+
 # SEO Audit
 
 ## What it does
@@ -12,6 +23,4 @@ Opens your site or a sitemap sample in a real browser and checks:
 
 You get a Markdown report with the findings ordered by severity, each with a concrete fix.
 
-## Setup
-
-Set the site it audits and your product and conversion goals in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

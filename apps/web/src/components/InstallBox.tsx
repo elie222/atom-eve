@@ -3,13 +3,12 @@ import { installCommand, installTargets } from "../lib/format";
 
 interface Props {
   name: string;
-  targets: string[];
 }
 
 const ACC = "#54f0a8";
 
-export default function InstallBox({ name, targets }: Props) {
-  const frameworks = installTargets(targets);
+export default function InstallBox({ name }: Props) {
+  const frameworks = installTargets();
 
   const [active, setActive] = useState(frameworks[0]);
   const [slack, setSlack] = useState(true);

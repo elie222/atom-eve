@@ -15,8 +15,8 @@ import {
   rejectFlueDelivery,
   runInstall
 } from "./install.js";
-import { fetchGitHubJson } from "./github.js";
-import { buildConfig, isHelpFlag, parseDelivery, parseRuntime, parseTarget, validateConfig, validateManifest } from "./manifest.js";
+import { fetchGitHubRaw } from "./github.js";
+import { buildConfig, isHelpFlag, parseAgentReadme, parseDelivery, parseRuntime, parseTarget, validateConfig } from "./manifest.js";
 import { printNextSteps } from "./next-steps.js";
 import { cwd, findRegistryRoot, findUp } from "./paths.js";
 import { scaffoldProject, writeConfig, writeIfMissingAt } from "./scaffold.js";
@@ -192,10 +192,10 @@ async function add(agent: string, args: Args) {
 async function rejectExternalAgentBeforeScaffold(agent: string, args: Args): Promise<void> {
   if (agent.startsWith(".") || agent.startsWith("/")) {
     const agentDir = path.resolve(cwd, agent);
-    const manifestPath = path.join(agentDir, "atom.json");
-    if (!fsSync.existsSync(manifestPath)) return;
+    const readmePath = path.join(agentDir, "README.md");
+    if (!fsSync.existsSync(readmePath)) return;
     const rootDir = findRegistryRoot(agentDir);
-    const manifest = validateManifest(JSON.parse(await fs.readFile(manifestPath, "utf8")), path.relative(rootDir, agentDir));
+    const manifest = parseAgentReadme(await fs.readFile(readmePath, "utf8"), path.relative(rootDir, agentDir));
     rejectExternalTemplate(manifest);
     return;
   }
@@ -203,7 +203,7 @@ async function rejectExternalAgentBeforeScaffold(agent: string, args: Args): Pro
   const config = readConfigIfExists(args);
   const target = config.target;
   const repoPath = `registry/${normalizeRemoteAgentName(agent, target)}`;
-  const manifest = validateManifest(await fetchGitHubJson(config, `${repoPath}/atom.json`), repoPath);
+  const manifest = parseAgentReadme(await fetchGitHubRaw(config, `${repoPath}/README.md`), repoPath);
   rejectExternalTemplate(manifest);
 }
 
@@ -220,10 +220,10 @@ async function list() {
   const localIndex = path.join(findUp(cwd, "public") ?? cwd, "index.json");
   try {
     const raw = JSON.parse(await fs.readFile(localIndex, "utf8")) as {
-      items: Array<{ name: string; title: string; targets: string[]; source?: { type: string } }>;
+      items: Array<{ name: string; title: string; source?: { type: string } }>;
     };
     for (const item of raw.items) {
-      const kind = item.source?.type === "external-template" ? "external" : item.targets.join(",");
+      const kind = item.source?.type === "external-template" ? "external" : "eve";
       console.log(`${item.name}\t${kind}\t${item.title}`);
     }
   } catch {

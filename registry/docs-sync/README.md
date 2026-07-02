@@ -1,3 +1,12 @@
+---
+description: Finds code and documentation drift and drafts the docs changes maintainers should ship next.
+category: docs
+author:
+  name: atom-eve
+integrations: [github]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Docs Sync
 
 ## What it does
@@ -13,8 +22,4 @@ Each run it:
 
 Every finding is tied to a code reference and a docs reference; anything unverifiable is marked unknown.
 
-## Setup
-
-Create a GitHub token with read access to repository contents, pull requests, releases, and issues.
-
-Set the target repository, docs paths, source paths, and any release or changelog window in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

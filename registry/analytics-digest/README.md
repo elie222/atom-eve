@@ -1,3 +1,12 @@
+---
+description: Get a plain-language weekly digest of your PostHog event trends, leading with the headline movement and what to investigate.
+category: analytics
+author:
+  name: atom-eve
+integrations: [posthog]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Analytics Digest
 
 ## What it does
@@ -10,6 +19,4 @@ Reads your project's event trends and writes a short Markdown digest that:
 - flags possible tracking regressions, releases, or real usage shifts
 - notes the data window and any data-quality caveats
 
-## Setup
-
-A PostHog personal API key with read access, and your project ID. Set your project context and reporting focus in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

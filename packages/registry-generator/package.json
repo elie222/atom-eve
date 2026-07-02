@@ -18,6 +18,7 @@
   "dependencies": {
     "@atom-eve/install-map": "workspace:*",
     "@atom-eve/schemas": "workspace:*",
+    "yaml": "^2.7.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
