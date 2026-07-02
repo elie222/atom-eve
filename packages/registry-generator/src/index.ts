@@ -115,6 +115,7 @@ function toSourceRegistryItem(item: RegistryItem): SourceRegistryItem {
 export async function readManifests(rootDir: string, taxonomy: Taxonomy): Promise<RegistryManifest[]> {
   const registryDir = path.join(rootDir, "registry");
   const entries = await fs.readdir(registryDir, { withFileTypes: true }).catch(() => []);
+  const sharedScripts = await readSharedSandboxScripts(registryDir);
   const manifests: RegistryManifest[] = [];
 
   for (const entry of entries) {
@@ -140,6 +141,7 @@ export async function readManifests(rootDir: string, taxonomy: Taxonomy): Promis
       connections = await deriveConnections(agentDir);
       await validateEnvUsage(agentDir, manifest, setup);
       await validateConfigBlock(agentDir, manifest, setup);
+      await validateSharedSandboxScripts(agentDir, manifest, sharedScripts);
     }
 
     const repoPath = `registry/${name}`;
@@ -244,6 +246,31 @@ async function validateEnvUsage(agentDir: string, manifest: AtomManifest, setup:
       if (declared.has(name) || UNDECLARED_ENV_ALLOWLIST.has(name)) continue;
       throw new Error(
         `${manifest.name}: ${path.relative(agentDir, file)} reads process.env.${name}, which SETUP.md does not declare`
+      );
+    }
+  }
+}
+
+// Shared sandbox setup scripts are authored once in registry/_common/sandbox/.
+// Agents carry real copies (symlinks break raw-GitHub installs), so the build
+// rejects any copy that drifts from the canonical. Per-agent variance goes
+// through script arguments or env vars set in sandbox.ts, never edits.
+async function readSharedSandboxScripts(registryDir: string): Promise<Map<string, string>> {
+  const files = await walk(path.join(registryDir, "_common", "sandbox")).catch(() => []);
+  const scripts = new Map<string, string>();
+  for (const file of files) scripts.set(path.basename(file), await fs.readFile(file, "utf8"));
+  return scripts;
+}
+
+async function validateSharedSandboxScripts(agentDir: string, manifest: AtomManifest, shared: Map<string, string>) {
+  const files = await walk(path.join(agentDir, "agent", "sandbox", "workspace")).catch(() => []);
+  for (const file of files) {
+    const canonical = shared.get(path.basename(file));
+    if (canonical === undefined) continue;
+    if ((await fs.readFile(file, "utf8")) !== canonical) {
+      throw new Error(
+        `${manifest.name}: ${path.relative(agentDir, file)} differs from registry/_common/sandbox/${path.basename(file)}; ` +
+          `sync the canonical copy and pass agent-specific variance as script args or env in sandbox.ts`
       );
     }
   }

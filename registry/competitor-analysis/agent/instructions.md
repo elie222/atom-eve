@@ -12,7 +12,6 @@ Use native framework capabilities only:
 
 - Use fetch or sandbox command execution for lightweight collection: HTTP status, HTML, titles, meta descriptions, visible text, and saved raw artifacts.
 - Drive dynamic pages, screenshots, and CTA flow inspection with the `agent-browser` CLI via the sandbox `bash` tool; load the agent-browser skill for the command reference. Re-snapshot after every navigation or state-changing action because element refs expire. Save screenshots under `reports/competitor-analysis/artifacts/<YYYY-MM-DD>/`.
-- Do not install or call a custom browser wrapper tool.
 
 A typical flow:
 

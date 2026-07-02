@@ -9,10 +9,6 @@ export default defineSandbox({
   async bootstrap({ use }) {
     const sandbox = await use();
     await sandbox.run({ command: "bash setup-agent-browser.sh" });
-    await sandbox.run({ command: "bash setup-gh.sh" });
-  },
-  async onSession({ use }) {
-    const sandbox = await use();
-    await sandbox.run({ command: "bash setup-agent-browser.sh" });
+    await sandbox.run({ command: "bash setup-gh.sh perf-auditor" });
   },
 });

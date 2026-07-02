@@ -21,6 +21,6 @@ export default defineSandbox({
   revalidationKey: () => "dep-guardian-gh-cli-v2",
   async bootstrap({ use }) {
     const sandbox = await use();
-    await sandbox.run({ command: "bash setup-gh.sh" });
+    await sandbox.run({ command: "bash setup-gh.sh dep-guardian" });
   },
 });

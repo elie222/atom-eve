@@ -1,0 +1,41 @@
+{
+  "version": "v1",
+  "conventions": [
+    {
+      "name": "agent-tools-default-export",
+      "description": "Every agent tool file default-exports a defineTool.",
+      "paths": [
+        "registry/{agent}/agent/tools/{tool}.ts"
+      ],
+      "must": {
+        "export": [
+          "default"
+        ]
+      }
+    },
+    {
+      "name": "agent-connections-default-export",
+      "description": "Every agent connection file default-exports a connection.",
+      "paths": [
+        "registry/{agent}/agent/connections/{connection}.ts"
+      ],
+      "must": {
+        "export": [
+          "default"
+        ]
+      }
+    },
+    {
+      "name": "agent-schedules-default-export",
+      "description": "Every agent schedule file default-exports a defineSchedule.",
+      "paths": [
+        "registry/{agent}/agent/schedules/{schedule}.ts"
+      ],
+      "must": {
+        "export": [
+          "default"
+        ]
+      }
+    }
+  ]
+}

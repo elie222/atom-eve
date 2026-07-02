@@ -10,10 +10,6 @@ export default defineSandbox({
     const sandbox = await use();
     await sandbox.run({ command: "bash setup-agent-browser.sh" });
     await sandbox.run({ command: "bash setup-posthog-cli.sh" });
-    await sandbox.run({ command: "bash setup-gh.sh" });
-  },
-  async onSession({ use }) {
-    const sandbox = await use();
-    await sandbox.run({ command: "bash setup-agent-browser.sh" });
+    await sandbox.run({ command: "bash setup-gh.sh cro-optimizer" });
   },
 });

@@ -163,7 +163,10 @@ registry/<agent>/
 **What the build enforces** (`pnpm check`): the structure above; both frontmatters against
 `packages/schemas`; every `process.env.X` read under `agent/` is declared in SETUP.md `env`
 (declared-but-unread is allowed, for CLI-consumed vars); the project-config block and SETUP.md
-`config` match one-to-one; the README has an H1 and `## What it does` and a valid `category`.
+`config` match one-to-one; the README has an H1 and `## What it does` and a valid `category`;
+shared sandbox scripts match their `registry/_common/sandbox/` canonical; and `konsistent`
+(`pnpm structure`, config in `konsistent.json`) checks that every `tools/`, `connections/`, and
+`schedules/` file default-exports its definition.
 
 Write descriptions and the opening of each README for users browsing the catalog: lead with the
 outcome the agent helps with, not implementation details such as storage backends, files written,
@@ -313,6 +316,12 @@ Flue is a planned generated artifact, not authored by hand; see "How eve and flu
 For browser-driven agents, use the framework's native sandbox or command capability to run browser tooling. Do not create a custom wrapper tool when the framework can run the CLI directly.
 
 Sandbox setup scripts live flat at `agent/sandbox/workspace/<setup>.sh` (no `scripts/` nesting); eve mirrors `agent/sandbox/workspace/**` to `/workspace`, so the script lands at `/workspace/<setup>.sh` and the `bootstrap` runs it with `bash <setup>.sh`. The `bootstrap` is template-scoped, so every session inherits the installed CLI — `instructions.md` must NOT also tell the agent to run the setup script "before the first command". The agent uses the CLI directly.
+
+Setup scripts shared across agents (`setup-agent-browser.sh`, `setup-gh.sh`) are authored once in
+`registry/_common/sandbox/` and copied verbatim into each agent (real copies, not symlinks —
+symlinks break raw-GitHub installs). The build rejects a copy that drifts from the canonical.
+Agent-specific variance goes through script arguments or env vars in `sandbox.ts` (e.g.
+`bash setup-agent-browser.sh axe-core@latest`), never through editing the copy.
 
 ## Generated Registry Files
 

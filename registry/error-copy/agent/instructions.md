@@ -13,7 +13,7 @@ Surface the configured app's user-facing error and empty states in a real browse
 
 Use native framework capabilities only:
 
-- Drive the app with the `agent-browser` CLI via the sandbox `bash` tool; load the agent-browser skill for the command reference. Do not install or call a custom browser wrapper tool.
+- Drive the app with the `agent-browser` CLI via the sandbox `bash` tool; load the agent-browser skill for the command reference.
 - Use the sandbox `bash` tool to run the GitHub CLI (`gh`). Set the target with `-R owner/repo`.
 
 A typical flow:
