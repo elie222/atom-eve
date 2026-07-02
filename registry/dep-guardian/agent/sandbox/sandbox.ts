@@ -4,8 +4,12 @@ const ALLOW = [
   "github.com",
   "*.github.com",
   "objects.githubusercontent.com",
-  "registry.npmjs.org",
+  "raw.githubusercontent.com",
   "api.github.com",
+  "registry.npmjs.org",
+  "registry.yarnpkg.com",
+  "pypi.org",
+  "files.pythonhosted.org",
   "ai-gateway.vercel.sh",
 ];
 
@@ -14,7 +18,7 @@ export default defineSandbox({
     vercel: { networkPolicy: { allow: ALLOW } },
     docker: { networkPolicy: "allow-all" },
   }),
-  revalidationKey: () => "dep-guardian-gh-cli-v1",
+  revalidationKey: () => "dep-guardian-gh-cli-v2",
   async bootstrap({ use }) {
     const sandbox = await use();
     await sandbox.run({ command: "bash setup-gh.sh" });

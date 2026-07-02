@@ -1,10 +1,10 @@
 ---
-description: Get a report of how your competitors' positioning, pricing, messaging, and CTA flows changed, with deltas from your last run.
+description: Hear about competitor pricing, packaging, and positioning moves when they happen, with before and after evidence and a suggested response.
 category: research
 author:
   name: atom-eve
-integrations: [agent-browser]
-dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+integrations: [agent-browser, slack]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4", "@vercel/connect@^0.2.10"]
 skills:
   - ref: vercel-labs/agent-browser@agent-browser
 ---
@@ -13,15 +13,14 @@ skills:
 
 ## What it does
 
-Tells you how your competitors' positioning, pricing, and messaging changed since last week, so you're never surprised by a move.
+Tells you when a competitor makes a move that matters, not a weekly report to skim.
 
-Reviews each competitor's homepage, pricing, product, feature, docs, changelog, blog, and CTA pages, then reports on:
-- positioning and message hierarchy
-- pricing and packaging
-- feature messaging and content
-- CTA flow
-- notable deltas from the prior run
+Each run it:
+- reviews each competitor's configured pages in a real browser
+- diffs positioning, pricing, packaging, features, and CTAs against the last snapshot
+- separates material moves from cosmetic copy tweaks
+- alerts your Slack channel only on a verified material change: what changed, before and after evidence, why it matters against your positioning, and a suggested response
 
-Every material claim is grounded in an observed URL, screenshot, or artifact.
+Nothing material changed, nothing posted: it records a clean no-op and keeps the snapshot history for the next diff. It reads competitor pages but never submits forms or creates accounts.
 
 Setup lives in [SETUP.md](./SETUP.md).
