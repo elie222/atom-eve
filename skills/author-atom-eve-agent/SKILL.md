@@ -26,6 +26,15 @@ An agent must do work only an LLM can do: judgment, reasoning, writing. If remov
 roughly the same output, it is a script, not an agent. Tools, CLIs, and connections return raw
 facts; the model does the reasoning and the writing. Never bake copy or decisions into tool code.
 
+Do not publish a registry entry that is only a thin wrapper around a reusable skill. If the same
+result is better achieved by telling Claude Code or another coding agent to load the raw skill, keep
+it as a skill rather than an Atom Eve agent. The agent needs a reason to exist as installed runtime
+behavior: a trigger the user actually wants unattended, a channel workflow that changes where the
+work happens, repo/project configuration that changes the job materially, connected data sources,
+durable reports or history, or guarded writes. Schedules and Slack access do not justify an agent by
+themselves; a weekly generic audit or "mention this in Slack" wrapper is still noise. A prompt that
+says "use this skill/CLI and write a report" is not enough on its own.
+
 ## The pattern (headlines; `AGENTS.md` has the detail)
 
 - **Structure.** `registry/<agent>/` holds exactly three things: `README.md` (manifest in its

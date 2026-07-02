@@ -1,15 +1,14 @@
 {
-  "featured": ["seo-improver", "website-qa", "stripe-pulse", "analytics-digest", "adversarial-reviewer", "ux-reviewer"],
+  "featured": ["seo-improver", "website-qa", "docs-sync", "stripe-pulse", "analytics-digest", "ux-reviewer"],
   "homepageOrder": [
     "seo-improver",
+    "docs-sync",
     "seo-audit",
     "website-qa",
     "stripe-pulse",
     "analytics-digest",
-    "adversarial-reviewer",
     "ux-reviewer",
     "competitor-analysis",
-    "claim-checker",
     "a11y-auditor",
     "perf-auditor",
     "cro-optimizer",

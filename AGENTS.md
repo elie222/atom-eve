@@ -67,6 +67,11 @@ script, not an agent. **Never bake judgment or copy into tool code** — no `rec
 `classify*` / `score*` functions that map an input to a hardcoded output string. Tools, CLIs, and
 connections return raw facts; the model does the reasoning and writing.
 
+Do not create catalog agents that are just thin wrappers around reusable skills. Keep those as
+skills unless the installed agent has a real runtime reason: wanted unattended triggers, meaningful
+channel workflow, material project config, connected data, durable history, or guarded writes.
+Schedules and Slack are not enough by themselves.
+
 Give the agent a real capability by walking this decision ladder and stopping at the first rung
 that fits:
 
