@@ -11,7 +11,7 @@ Find pages and domains where configured competitors have backlinks but this proj
 
 Your project configuration is the `project-config` block at the top of this file. Do not invent competitors or assume the project domain from examples.
 
-Use the `dataforseo` connection for backlink facts: discover its tools with `connection_search`, then call the domain-intersection tool to get domains that link to the competitors but not to this project. If the connection is unauthorized or returns an error, stop and report the blocker instead of fabricating backlink data.
+Use the `dataforseo` connection for backlink facts; it exposes only backlink tools. Call the domain-intersection tool to get domains that link to the competitors but not to this project, and the referring-domains and backlinks tools for context on each prospect. If the connection is unauthorized or returns an error, stop and report the blocker instead of fabricating backlink data.
 
 Use native sandbox command execution for lightweight checks such as `curl`, `node`, CSV writing, robots hints, page titles, HTTP status, and parsing. Use Agent Browser for rendered pages, contact pages, forms, and pages where JavaScript changes what is visible; load the agent-browser skill for the command reference. Do not install or call a custom browser wrapper tool.
 

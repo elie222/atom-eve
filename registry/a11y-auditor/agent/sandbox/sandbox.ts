@@ -8,10 +8,10 @@ export default defineSandbox({
   revalidationKey: () => "a11y-auditor-agent-browser-v2",
   async bootstrap({ use }) {
     const sandbox = await use();
-    await sandbox.run({ command: "bash setup-agent-browser.sh" });
+    await sandbox.run({ command: "bash setup-agent-browser.sh axe-core@latest" });
   },
   async onSession({ use }) {
     const sandbox = await use();
-    await sandbox.run({ command: "bash setup-agent-browser.sh" });
+    await sandbox.run({ command: "bash setup-agent-browser.sh axe-core@latest" });
   },
 });

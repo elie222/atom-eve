@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Install the GitHub CLI (`gh`) into the sandbox from the official release tarball.
-# Idempotent: skip if a working `gh` is already on PATH.
 if command -v gh >/dev/null 2>&1; then
   exit 0
 fi

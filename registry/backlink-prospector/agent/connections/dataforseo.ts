@@ -12,4 +12,16 @@ export default defineMcpClientConnection({
       `${process.env.DATAFORSEO_LOGIN ?? ""}:${process.env.DATAFORSEO_PASSWORD ?? ""}`,
     ).toString("base64")}`,
   },
+  // The hosted server exposes every DataForSEO module; this agent only reads
+  // backlink data. available_filters documents the filter fields the other
+  // tools accept.
+  tools: {
+    allow: [
+      "backlinks_domain_intersection",
+      "backlinks_referring_domains",
+      "backlinks_backlinks",
+      "backlinks_summary",
+      "backlinks_available_filters",
+    ],
+  },
 });

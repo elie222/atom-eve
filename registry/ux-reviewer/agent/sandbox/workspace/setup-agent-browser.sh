@@ -2,12 +2,12 @@
 set -euo pipefail
 
 
-mkdir -p reports/ux-reviewer/assets
+mkdir -p "${AGENT_BROWSER_ASSETS_DIR:-reports/assets}"
 if [ ! -f package.json ]; then
   npm init -y >/dev/null
 fi
 if [ ! -x node_modules/.bin/agent-browser ]; then
-  npm install agent-browser@latest playwright@latest
+  npm install agent-browser@latest playwright@latest "$@"
 fi
 
 install_agent_browser_shim() {

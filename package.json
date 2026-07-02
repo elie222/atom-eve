@@ -10,13 +10,15 @@
     "typecheck": "pnpm --filter @atom-eve/schemas typecheck && pnpm --filter @atom-eve/install-map typecheck && pnpm --filter @atom-eve/install-map build && pnpm --filter @atom-eve/flue-generator typecheck && pnpm --filter @atom-eve/flue-generator build && pnpm --filter @atom-eve/registry-generator typecheck && pnpm --filter @atom-eve/registry-generator build && pnpm --filter atom-eve typecheck",
     "verify:fixtures": "node scripts/verify-fixtures.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
-    "check": "pnpm generate && pnpm typecheck && pnpm build && pnpm verify:fixtures && pnpm secret-scan"
+    "structure": "konsistent",
+    "check": "pnpm generate && pnpm structure && pnpm typecheck && pnpm build && pnpm verify:fixtures && pnpm secret-scan"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "konsistent": "1.0.0-beta.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "zod": "^3.24.1"
