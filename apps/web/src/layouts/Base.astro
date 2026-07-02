@@ -1,5 +1,6 @@
 ---
 import PostHog from "../components/PostHog.astro";
+import defaultOgImage from "../assets/atom-eve-og.png";
 import "../styles/global.css";
 
 interface Props {
@@ -20,7 +21,7 @@ interface Props {
 const {
   title,
   description,
-  image = "/atom-eve-og.png",
+  image = defaultOgImage.src,
   imageAlt = "Atom Eve — an open-source registry of installable AI agents",
   type = "website",
   noindex = false,

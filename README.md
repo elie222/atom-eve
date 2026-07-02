@@ -1,6 +1,6 @@
 # Atom Eve
 
-![Atom Eve registry preview](apps/web/public/atom-eve-og.png)
+![Atom Eve registry preview](apps/web/src/assets/atom-eve-og.png)
 
 **Installable AI agents for Eve projects.**
 
@@ -111,7 +111,7 @@ cd my-agents
 npx atom-eve create seo --agent seo-audit
 ```
 
-![Atom Eve install flow](apps/web/public/atom-eve-install.png)
+![Atom Eve install flow](apps/web/src/assets/atom-eve-install.png)
 
 The CLI writes `atom-eve.json` to remember project defaults. Pass `--target flue` when you want the
 Flue version.
