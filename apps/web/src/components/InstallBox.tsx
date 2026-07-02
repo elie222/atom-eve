@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
 import { installCommand, installTargets } from "../lib/format";
+import { ACC, FieldLabel, Segmented, Switch } from "./toggles";
 
 interface Props {
   name: string;
   targets: string[];
 }
-
-const ACC = "#54f0a8";
 
 export default function InstallBox({ name, targets }: Props) {
   const frameworks = installTargets(targets);
@@ -36,54 +35,30 @@ export default function InstallBox({ name, targets }: Props) {
       style={{ boxShadow: "5px 5px 0 rgba(0,0,0,0.4)" }}
     >
       <div className="flex flex-wrap items-center gap-[10px] border-b-2 border-edgedim px-4 py-[11px]">
-        <span className="mr-1 font-pixel text-[8px] tracking-[0.06em] text-dim">OR USE THE CLI</span>
+        <FieldLabel className="mr-1 ">OR USE THE CLI</FieldLabel>
         {slackApplies && (
           <>
-            <span className="ml-auto font-pixel text-[8px] tracking-[0.06em] text-dim">SLACK</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={slack}
-              aria-label="Install with Slack"
-              onClick={() => {
+            <FieldLabel className="ml-auto ">SLACK</FieldLabel>
+            <Switch
+              checked={slack}
+              ariaLabel="Install with Slack"
+              onChange={() => {
                 setSlack((on) => !on);
                 setCopied(false);
               }}
-              className="cursor-pointer border-2 border-edge px-[12px] py-[6px] font-mono text-[12px] font-semibold transition-colors"
-              style={{
-                color: slack ? "#0b0820" : "#9587bd",
-                background: slack ? ACC : "transparent",
-              }}
-            >
-              {slack ? "ON" : "OFF"}
-            </button>
+            />
           </>
         )}
-        <span className={`${slackApplies ? "" : "ml-auto "}font-pixel text-[8px] tracking-[0.06em] text-dim`}>TARGET</span>
-        <div className="flex border-2 border-edge bg-bg" role="tablist" aria-label="Install target">
-          {frameworks.map((t) => {
-            const on = t === active;
-            return (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                onClick={() => {
-                  setActive(t);
-                  setCopied(false);
-                }}
-                className="cursor-pointer border-r-2 border-edge px-[12px] py-[6px] font-mono text-[12px] font-semibold transition-colors last:border-r-0"
-                style={{
-                  color: on ? "#0b0820" : "#9587bd",
-                  background: on ? ACC : "transparent",
-                }}
-              >
-                {t}
-              </button>
-            );
-          })}
-        </div>
+        <FieldLabel className={slackApplies ? "" : "ml-auto "}>TARGET</FieldLabel>
+        <Segmented
+          options={frameworks}
+          value={active}
+          ariaLabel="Install target"
+          onChange={(t) => {
+            setActive(t);
+            setCopied(false);
+          }}
+        />
       </div>
       <div className="flex items-center gap-[14px] px-[18px] py-4">
         <span className="font-mono text-[15px] text-green">$</span>
