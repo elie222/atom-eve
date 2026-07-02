@@ -1,7 +1,7 @@
 ---
 env:
   - name: GITHUB_TOKEN
-    description: GitHub token with read access to repository contents, pull requests, Dependabot alerts, and security advisories
+    description: GitHub token that can read Dependabot alerts and comment on, open, and update dependency pull requests and issues
     url: https://github.com/settings/personal-access-tokens
 config:
   - name: Target repository
@@ -23,17 +23,30 @@ config:
 
 # Setup
 
-## GitHub
+## GitHub token
 
-The agent reads dependency PRs, Dependabot alerts, manifests, and advisories through the
-`gh` CLI, which authenticates from `GITHUB_TOKEN`. If the GitHub CLI is signed in,
-`gh auth token` prints one. Otherwise create a
+The agent runs the `gh` CLI in its sandbox and authenticates from `GITHUB_TOKEN`. It
+reads Dependabot alerts and dependency update pull requests, comments its triage
+recommendation on those PRs, and for unaddressed critical fixes it clones the target
+repository, commits a version bump on a new branch, pushes that branch, and opens a
+pull request, or files a security issue when the bump needs code changes.
+
+If the GitHub CLI is signed in locally, `gh auth token` prints one. Otherwise create a
 [fine-grained personal access token](https://github.com/settings/personal-access-tokens)
-scoped to the target repo, with read access to repository contents, pull requests,
-Dependabot alerts, and security advisories.
+scoped to the target repository with:
 
-To verify: `GITHUB_TOKEN=<token> gh auth status` should report you as logged in via the
-token. Read-only.
+- Contents: read and write
+- Pull requests: read and write
+- Issues: read and write
+- Dependabot alerts: read-only
+- Metadata: read-only
+
+To verify: `GITHUB_TOKEN=<token> gh auth status` reports the account the token
+authenticates as, and this can read the target repository's alerts:
+
+```bash
+GITHUB_TOKEN=<token> gh api repos/owner/repo/dependabot/alerts --jq 'length'
+```
 
 ## Store the values
 
@@ -46,4 +59,6 @@ pipe it in.
 Fill in the `<!-- project-config -->` block at the top of `agent/instructions.md`. Only
 the target repository is required. Package ecosystems and runtime entrypoints sharpen
 the reachability analysis but the agent derives both from the repo when unset, and
-pinned-version policies only matter if some packages must not move.
+pinned-version policies only matter if some packages must not move. Upgrade PRs the
+agent opens touch the manifest and lockfile only; it never merges, approves, or closes
+pull requests and never dismisses alerts.

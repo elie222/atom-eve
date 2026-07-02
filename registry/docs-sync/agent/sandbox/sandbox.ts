@@ -17,6 +17,6 @@ export default defineSandbox({
   revalidationKey: () => "docs-sync-gh-cli-v1",
   async bootstrap({ use }) {
     const sandbox = await use();
-    await sandbox.run({ command: "bash setup-gh.sh" });
+    await sandbox.run({ command: "bash setup-gh.sh docs-sync" });
   },
 });

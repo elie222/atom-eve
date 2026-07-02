@@ -1,5 +1,5 @@
 ---
-description: Finds code and documentation drift and drafts the docs changes maintainers should ship next.
+description: Keeps your docs current by checking recently merged pull requests and opening a docs update PR when the code has drifted.
 category: docs
 author:
   name: atom-eve
@@ -11,15 +11,15 @@ dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
 
 ## What it does
 
-Hands you the docs changes to ship next, grounded in the code that just changed.
+Keeps documentation current with the code that just merged.
 
 Each run it:
-- reads recent merged PRs, changed source, public APIs, CLI commands, config schemas, and examples
+- reads recently merged PRs, changed source, public APIs, CLI commands, config schemas, and examples
 - compares what the code now does with what the docs still say
 - flags stale or missing docs, ordered by impact on installing, configuring, or migrating
-- drafts concrete edits with target file, current problem, and replacement text
-- drafts a PR title and body for the sync
+- edits the configured docs files when the drift is verified
+- opens a pull request with the docs changes and the evidence behind them
 
-Every finding is tied to a code reference and a docs reference; anything unverifiable is marked unknown.
+If the docs are already current, it reports a clean no-op. It never pushes to the default branch and only touches configured docs paths.
 
 Setup lives in [SETUP.md](./SETUP.md).

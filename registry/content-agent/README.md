@@ -1,9 +1,9 @@
 ---
-description: "Get an approval-ready content pipeline grounded in what people are discussing right now: briefs, an editorial calendar, hooks, outlines, and draft copy."
+description: Get a reviewed content drafts pull request every week, grounded in what your market is actually saying right now.
 category: content
 author:
   name: atom-eve
-integrations: [last30days, perplexity, exa]
+integrations: [last30days, github]
 dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
 skills:
   - ref: mvanhorn/last30days-skill@last30days
@@ -13,14 +13,14 @@ skills:
 
 ## What it does
 
-Gives you an approval-ready content pipeline grounded in what your audience is actually discussing right now.
+Puts a reviewed drafts pull request in front of you every week, grounded in what your market is actually saying.
 
-Researches current conversations, then turns the signals into:
-- topic briefs and priority angles
-- an editorial calendar and strategic pillars
-- hooks, outlines, and draft copy in each channel's native format
-- approval notes
+Each run it:
+- researches the last 30 days of real conversation across Reddit, X, YouTube, Hacker News, and the web
+- checks its run history so it never repeats an angle you already used or rejected
+- turns verified signals into briefs and channel-native drafts, every market claim cited
+- opens one pull request to your content repo with the drafts, the evidence, and what it deliberately skipped
 
-Every market claim is tied to a cited source or your provided context, and thin or single-source evidence is flagged rather than smoothed over. It checks saved history first to avoid repeating angles you have already used or rejected.
+You review, edit, and merge; it only adds files under your configured drafts path and never posts or publishes anywhere. When no angle clears the evidence bar, it reports a clean no-op instead of writing on thin signals.
 
 Setup lives in [SETUP.md](./SETUP.md).

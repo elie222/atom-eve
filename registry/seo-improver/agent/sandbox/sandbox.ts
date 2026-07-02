@@ -14,6 +14,6 @@ export default defineSandbox({
     await sandbox.run({ command: "bash setup-agent-browser.sh" });
     // `gh` is only used when a blog repo is configured for the optional
     // pull-request flow; installing it is cheap and keeps setup uniform.
-    await sandbox.run({ command: "bash setup-gh.sh" });
+    await sandbox.run({ command: "bash setup-gh.sh seo-improver" });
   },
 });
