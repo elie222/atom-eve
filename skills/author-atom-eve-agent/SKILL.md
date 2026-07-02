@@ -28,11 +28,12 @@ facts; the model does the reasoning and the writing. Never bake copy or decision
 
 Do not publish a registry entry that is only a thin wrapper around a reusable skill. If the same
 result is better achieved by telling Claude Code or another coding agent to load the raw skill, keep
-it as a skill rather than an Atom Eve agent. The agent needs a reason to exist as installed runtime
-behavior: a trigger the user actually wants unattended, a channel workflow that changes where the
-work happens, repo/project configuration that changes the job materially, connected data sources,
-durable reports or history, or guarded writes. Schedules and Slack access do not justify an agent by
-themselves; a weekly generic audit or "mention this in Slack" wrapper is still noise. A prompt that
+it as a skill rather than an Atom Eve agent. The strongest shape is an unattended check-then-act
+loop: the agent checks real project state (merged PRs, live pages, connected data), verifies what it
+finds, and then acts — opens a PR, files issues, or alerts a channel only on material change
+(`docs-sync` is the model). Channel workflows that change where work happens, connected data
+sources, durable history, and guarded writes also count. A schedule or Slack access alone does not:
+a cron that re-runs a generic audit and emits a report is still a skill wrapper, and a prompt that
 says "use this skill/CLI and write a report" is not enough on its own.
 
 ## The pattern (headlines; `AGENTS.md` has the detail)

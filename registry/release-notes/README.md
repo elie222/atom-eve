@@ -1,5 +1,5 @@
 ---
-description: Get user-facing release notes drafted from the pull requests merged since your last release, grouped by change type and ready for your approval.
+description: Keeps a draft GitHub release with user-facing notes staged from the work merged since your last release, ready for you to review and publish.
 category: docs
 author:
   name: atom-eve
@@ -11,13 +11,15 @@ dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
 
 ## What it does
 
-Turns the pull requests merged since your last release into user-facing release notes, ready for your approval. It:
+Keeps your next release notes drafted and waiting, built from the work merged since your last release.
 
-- reviews PRs merged since the latest release or tag
-- classifies each by change type (features, fixes, performance, refactors, docs, other) from its title and labels
-- drafts plain-language notes with a short summary per entry
-- flags ambiguous entries for a human regroup
+Each run it:
+- reads the PRs merged since your latest release or tag
+- classifies each by change type and separates user-facing changes from internal work
+- writes plain-language notes with a short summary per entry, flagging anything ambiguous for you to regroup
+- proposes the next semantic version with its reasoning, pending your confirmation
+- creates or updates a draft GitHub release carrying the notes, and opens a changelog pull request when your project keeps a changelog file
 
-If the repo has no prior release or tag, it summarizes recent merged history instead.
+If nothing user-facing has merged, it reports a clean no-op and writes nothing. It never publishes a release or creates a tag, and it only ever edits your changelog file; publishing stays with you.
 
 Setup lives in [SETUP.md](./SETUP.md).
