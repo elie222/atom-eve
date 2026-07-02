@@ -1,3 +1,12 @@
+---
+description: Turn recent Discord support activity into grounded draft replies and clear human escalations.
+category: community
+author:
+  name: atom-eve
+integrations: [discord]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Community Support
 
 ## What it does
@@ -11,6 +20,4 @@ Reads recent messages from your support channel and prepares an operator review:
 
 Each draft stays tied to the original message id and author so a human can review and post it.
 
-## Setup
-
-A Discord bot with View Channel and Read Message History access, invited to the support channel you want it to read. Add your product documentation, support boundaries, escalation rules, and tone guidance to `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

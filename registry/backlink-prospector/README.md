@@ -1,3 +1,14 @@
+---
+description: Find backlink opportunities your competitors have and turn them into a vetted outreach queue.
+category: seo
+author:
+  name: atom-eve
+integrations: [dataforseo, agent-browser]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
+
 # Backlink Prospector
 
 ## What it does
@@ -12,6 +23,4 @@ Finds domains that link to your competitors but not to you, then checks each pro
 
 It verifies contact forms and email addresses but never submits forms or sends outreach.
 
-## Setup
-
-DataForSEO API credentials with Backlinks API access. Set your domain, competitor domains, daily prospect target, and any exclusion rules in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

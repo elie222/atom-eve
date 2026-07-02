@@ -1,3 +1,12 @@
+---
+description: Triages dependency updates and reachable security alerts into a clear upgrade plan.
+category: code
+author:
+  name: atom-eve
+integrations: [github, npm]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Dependency Guardian
 
 ## What it does
@@ -12,8 +21,4 @@ Each run it:
 
 Every reachability call is marked confirmed, likely, unlikely, or unknown with its evidence.
 
-## Setup
-
-Create a GitHub token with read access to repository contents, pull requests, Dependabot alerts, and security advisories.
-
-Set the target repository, package ecosystems, runtime entrypoints, and any pinned-version policies in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

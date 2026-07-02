@@ -1,3 +1,12 @@
+---
+description: Finds users stuck before activation in PostHog and drafts the right nudge for each onboarding step.
+category: onboarding
+author:
+  name: atom-eve
+integrations: [posthog]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Onboarding Coach
 
 ## What it does
@@ -12,8 +21,4 @@ Each run it:
 
 You get a Markdown digest: funnel summary, worst steps by severity, a draft nudge per step, and caveats. Nudges are drafts for you to approve; nothing is sent.
 
-## Setup
-
-Create a PostHog personal API key with read access, and note your project ID. For EU cloud or self-hosted PostHog, set your region host.
-
-Set your activation events and lookback window in `agent/instructions.md`; it defaults to a generic `signed_up -> onboarding_started -> key_feature_used -> activated` funnel.
+Setup lives in [SETUP.md](./SETUP.md).

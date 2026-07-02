@@ -36,6 +36,21 @@ async function highlight(code: string, lang: string): Promise<string> {
   return hl.codeToHtml(code, { lang: SHIKI_LANGS[lang] ?? "text", theme: SHIKI_THEME });
 }
 
+// From SETUP.md frontmatter, via the generated index.
+export interface EnvVar {
+  name: string;
+  description: string;
+  url?: string;
+  optional?: boolean;
+}
+
+export interface ConfigField {
+  name: string;
+  description: string;
+  example?: string;
+  optional?: boolean;
+}
+
 export interface RegistryItem {
   name: string;
   title: string;
@@ -43,10 +58,10 @@ export interface RegistryItem {
   category: string;
   family: string;
   version: string;
-  targets: string[];
   integrations?: string[];
   connections?: { name: string; type: string; auth: string }[];
-  requiredEnv?: string[];
+  env?: EnvVar[];
+  config?: ConfigField[];
   memory?: boolean;
   scheduled?: boolean;
   source?: {
@@ -140,7 +155,7 @@ export function toCard(item: RegistryItem): AgentCard {
     color: famColor(item.family),
     glyph: catGlyph(item.category),
     integrations: (item.integrations ?? []).map(prettify).join(" · "),
-    targets: external ? "External" : installTargets(item.targets).join(" · "),
+    targets: external ? "External" : installTargets().join(" · "),
     memory: Boolean(item.memory),
     installCmd: installCommand(item.name),
     external,
@@ -155,7 +170,8 @@ export function familyCounts(items: RegistryItem[]): Record<string, number> {
 
 export function getReadmeHtml(item: RegistryItem): string {
   const file = path.join(ROOT, item.repoPath, "README.md");
-  const md = existsSync(file) ? readFileSync(file, "utf8") : `# ${item.title}\n\n${item.description}`;
+  const raw = existsSync(file) ? readFileSync(file, "utf8") : `# ${item.title}\n\n${item.description}`;
+  const md = raw.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
   const baseMd = stripCatalogOnlySections(stripDuplicateTitle(md, item.title));
   const pageMd = item.source?.type === "external-template" ? withExternalSetup(baseMd, item.source.cloneUrl) : baseMd;
   return marked.parse(pageMd, { async: false }) as string;
@@ -163,6 +179,15 @@ export function getReadmeHtml(item: RegistryItem): string {
 
 function withExternalSetup(md: string, cloneUrl: string): string {
   return `${md.trim()}\n\n## Setup\n\nClone the upstream repo directly: \`git clone ${cloneUrl}\`.`;
+}
+
+/* The SETUP.md body (frontmatter stripped), rendered for the page's Setup tab.
+ * The frontmatter facts arrive separately through the generated index. */
+export function getSetupHtml(item: RegistryItem): string | undefined {
+  const file = path.join(ROOT, item.repoPath, "SETUP.md");
+  if (!existsSync(file)) return undefined;
+  const md = readFileSync(file, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+  return marked.parse(stripDuplicateTitle(md, "Setup"), { async: false }) as string;
 }
 
 function stripDuplicateTitle(md: string, title: string): string {
@@ -246,7 +271,7 @@ export interface AgentTargetFiles {
   files: AgentFile[];
   skills: RemoteSkillRef[];
   connections: { name: string; type: string; auth: string }[];
-  requiredEnv: string[];
+  env: EnvVar[];
 }
 
 interface ResolvedPayload {
@@ -254,7 +279,7 @@ interface ResolvedPayload {
   meta?: {
     skills?: RemoteSkillRef[];
     connections?: { name: string; type: string; auth: string }[];
-    requiredEnv?: string[];
+    env?: EnvVar[];
   };
 }
 
@@ -290,17 +315,17 @@ export async function getAgentFiles(item: RegistryItem): Promise<AgentTargetFile
   files.push(...remoteSkillFiles(payload.meta?.skills ?? []));
   return [
     {
-      target: (item.targets ?? ["eve"])[0] ?? "eve",
+      target: "eve",
       files,
       skills: payload.meta?.skills ?? [],
       connections: payload.meta?.connections ?? [],
-      requiredEnv: payload.meta?.requiredEnv ?? [],
+      env: payload.meta?.env ?? [],
     },
   ];
 }
 
 function registryPayloadName(item: RegistryItem): string {
-  return `${(item.targets ?? ["eve"])[0] ?? "eve"}/${item.name}`;
+  return `eve/${item.name}`;
 }
 
 function remoteSkillFiles(skills: RemoteSkillRef[]): AgentFile[] {

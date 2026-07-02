@@ -1,5 +1,5 @@
-import type { Target } from "@atom-eve/install-map";
-import type { Args, AtomEveConfig, AtomManifest, CliTarget, Delivery, RemoteSkillRef, Runtime } from "./types.js";
+import { parse as parseYaml } from "yaml";
+import type { Args, AtomEveConfig, AtomManifest, CliTarget, Delivery, RemoteSkillRef, Runtime, SetupInfo } from "./types.js";
 
 export function buildConfig(target: CliTarget, args: Args): AtomEveConfig {
   return {
@@ -23,20 +23,25 @@ export function validateConfig(value: unknown): AtomEveConfig {
   };
 }
 
-export function validateManifest(value: unknown, repoPath: string): AtomManifest {
-  if (!value || typeof value !== "object") throw new Error("Invalid atom.json");
-  const record = value as Record<string, unknown>;
-  if (typeof record.name !== "string") throw new Error("atom.json is missing name");
-  const targets = Array.isArray(record.targets) ? record.targets.map(parseManifestTarget) : [];
-  if (!targets.includes("eve")) throw new Error("atom.json must declare the eve target");
+// README.md is the agent's manifest: install facts in the YAML frontmatter,
+// title in the H1, name from the registry directory.
+export function parseAgentReadme(content: string, repoPath: string): AtomManifest {
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(content);
+  if (!match) throw new Error("Agent README.md is missing YAML frontmatter");
+  let raw: unknown;
+  try {
+    raw = parseYaml(match[1]!);
+  } catch (error) {
+    throw new Error(`Agent README.md frontmatter is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!raw || typeof raw !== "object") throw new Error("Agent README.md frontmatter must be a YAML mapping");
+  const record = raw as Record<string, unknown>;
+
   return {
-    name: record.name,
-    title: typeof record.title === "string" ? record.title : undefined,
+    name: repoPath.split("/").pop() ?? repoPath,
+    title: /^#\s+(.+?)\s*$/m.exec(content.slice(match[0].length))?.[1],
     repoPath,
-    targets,
     dependencies: parseStringArray(record.dependencies, "dependencies"),
-    targetDependencies: parseTargetDependencies(record.targetDependencies),
-    requiredEnv: parseStringArray(record.requiredEnv, "requiredEnv"),
     skills: parseSkillRefs(record.skills),
     source: parseExternalSource(record.source)
   };
@@ -62,37 +67,66 @@ export function isHelpFlag(value: unknown): boolean {
   return value === "help" || value === "--help" || value === "-h";
 }
 
-// Registry manifests are authored eve-only; this narrows a parsed CLI target to
-// the registry-side `Target` and rejects anything the registry never declares.
-function parseManifestTarget(value: unknown): Target {
-  const target = parseTarget(value);
-  if (target !== "eve") {
-    throw new Error(`atom.json declares an unsupported target: ${target}`);
-  }
-  return target;
-}
-
 function parseStringArray(value: unknown, field: string): string[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value)) throw new Error(`atom.json ${field} must be an array`);
+  if (!Array.isArray(value)) throw new Error(`README frontmatter ${field} must be an array`);
   return value.map((entry) => {
-    if (typeof entry !== "string" || !entry) throw new Error(`atom.json ${field} must contain strings`);
+    if (typeof entry !== "string" || !entry) throw new Error(`README frontmatter ${field} must contain strings`);
     return entry;
   });
 }
 
-function parseTargetDependencies(value: unknown): Partial<Record<Target, string[]>> {
-  if (value === undefined) return {};
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("atom.json targetDependencies must be an object");
-  const record = value as Record<string, unknown>;
+// SETUP.md frontmatter → post-install display data. The registry build already
+// validates the file strictly; the CLI parses tolerantly and shows what it can.
+export function parseSetupInfo(content: string | undefined): SetupInfo {
+  const empty: SetupInfo = { env: [], config: [] };
+  if (!content) return empty;
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(content);
+  if (!match) return empty;
+
+  let raw: unknown;
+  try {
+    raw = parseYaml(match[1]!);
+  } catch {
+    return empty;
+  }
+  if (!raw || typeof raw !== "object") return empty;
+  const record = raw as Record<string, unknown>;
   return {
-    eve: parseStringArray(record.eve, "targetDependencies.eve")
+    env: parseSetupEntries(record.env).map((entry) => ({
+      name: entry.name,
+      description: entry.description,
+      url: typeof entry.raw.url === "string" ? entry.raw.url : undefined,
+      optional: entry.raw.optional === true
+    })),
+    config: parseSetupEntries(record.config).map((entry) => ({
+      name: entry.name,
+      description: entry.description,
+      example: typeof entry.raw.example === "string" ? entry.raw.example : undefined,
+      optional: entry.raw.optional === true
+    }))
   };
+}
+
+function parseSetupEntries(value: unknown): { name: string; description?: string; raw: Record<string, unknown> }[] {
+  if (!Array.isArray(value)) return [];
+  const entries: { name: string; description?: string; raw: Record<string, unknown> }[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const raw = entry as Record<string, unknown>;
+    if (typeof raw.name !== "string" || !raw.name) continue;
+    entries.push({
+      name: raw.name,
+      description: typeof raw.description === "string" ? raw.description : undefined,
+      raw
+    });
+  }
+  return entries;
 }
 
 function parseSkillRefs(value: unknown): RemoteSkillRef[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value)) throw new Error("atom.json skills must be an array");
+  if (!Array.isArray(value)) throw new Error("README frontmatter skills must be an array");
   return value.map((entry) => {
     if (!entry || typeof entry !== "object") throw new Error("Invalid skill ref");
     const record = entry as Record<string, unknown>;
@@ -103,15 +137,15 @@ function parseSkillRefs(value: unknown): RemoteSkillRef[] {
 
 function parseExternalSource(value: unknown): AtomManifest["source"] {
   if (value === undefined) return undefined;
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("atom.json source must be an object");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("README frontmatter source must be an object");
   const record = value as Record<string, unknown>;
-  if (record.type !== "external-template") throw new Error("atom.json source.type must be external-template");
+  if (record.type !== "external-template") throw new Error("README frontmatter source.type must be external-template");
   if (typeof record.repo !== "string" || !/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i.test(record.repo)) {
-    throw new Error("atom.json source.repo must be owner/repo");
+    throw new Error("README frontmatter source.repo must be owner/repo");
   }
-  if (typeof record.url !== "string" || !/^https?:\/\//.test(record.url)) throw new Error("atom.json source.url must be a URL");
+  if (typeof record.url !== "string" || !/^https?:\/\//.test(record.url)) throw new Error("README frontmatter source.url must be a URL");
   if (typeof record.cloneUrl !== "string" || !/^https?:\/\//.test(record.cloneUrl)) {
-    throw new Error("atom.json source.cloneUrl must be a URL");
+    throw new Error("README frontmatter source.cloneUrl must be a URL");
   }
   return {
     type: "external-template",

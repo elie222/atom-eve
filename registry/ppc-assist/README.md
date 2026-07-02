@@ -1,3 +1,12 @@
+---
+description: Find the Amazon PPC decisions that matter today and apply approved PPC Assist actions safely.
+category: ads
+author:
+  name: atom-eve
+integrations: [ppcassist]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # PPC Assist
 
 ## What it does
@@ -12,7 +21,4 @@ Each run it:
 
 You get a concise triage report with priorities, evidence, blockers, and any approved changes.
 
-## Setup
-
-1. Create a PPC Assist API token with `mcp-access` and `mcp-write`, since account-changing actions are available behind approval.
-2. Set the target store, markets, KPI thresholds, lifecycle notes, exclusions, and write policy in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

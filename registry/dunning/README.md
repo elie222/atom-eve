@@ -1,3 +1,12 @@
+---
+description: Reviews failed Stripe payments and drafts prioritized recovery actions before revenue is lost.
+category: finance
+author:
+  name: atom-eve
+integrations: [stripe]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Dunning
 
 ## What it does
@@ -12,8 +21,4 @@ Each run it:
 
 It groups records by customer so no account gets conflicting recommendations, and drafts copy only when the facts make it specific.
 
-## Setup
-
-Create a restricted Stripe key with read access to customers, subscriptions, invoices, payment intents, charges, and events.
-
-Set your retry policy, grace periods, customer segments, and escalation tone in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

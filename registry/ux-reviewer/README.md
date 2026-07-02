@@ -1,3 +1,14 @@
+---
+description: Get a per-screen usability scorecard of your product's key user task, with prioritized fixes for the weakest spots.
+category: ux
+author:
+  name: atom-eve
+integrations: [agent-browser]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
+
 # UX Reviewer
 
 ## What it does
@@ -10,6 +21,4 @@ Gives you a per-screen usability scorecard of a key user task, with prioritized 
 
 It then ranks the weakest screens and proposes concrete improvements. You get a Markdown report with an executive summary, the task and screens walked, per-screen scores, weakest spots, recommendations, screenshots, and a follow-up test prompt.
 
-## Setup
-
-Set the user task, starting URL, and your design heuristics in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

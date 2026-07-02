@@ -4,11 +4,10 @@ import { ACC, FieldLabel, Segmented, Switch } from "./toggles";
 
 interface Props {
   name: string;
-  targets: string[];
 }
 
-export default function InstallBox({ name, targets }: Props) {
-  const frameworks = installTargets(targets);
+export default function InstallBox({ name }: Props) {
+  const frameworks = installTargets();
 
   const [active, setActive] = useState(frameworks[0]);
   const [slack, setSlack] = useState(true);

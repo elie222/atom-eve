@@ -1,3 +1,14 @@
+---
+description: Tracks where you rank each week, tells you exactly what to change to climb, and reports whether last week's changes worked.
+category: seo
+author:
+  name: atom-eve
+integrations: [google-search-console, dataforseo, agent-browser, github]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
+
 # SEO Improver
 
 ## What it does
@@ -13,11 +24,4 @@ You get a rankings snapshot and a short report of this week's actions.
 
 If your blog is on GitHub, it can open a pull request with the highest-confidence changes. It never pushes to your default branch and never merges.
 
-## Setup
-
-1. Create a Google service account, enable the Search Console API, add the service account as a user on your Search Console property, and give the agent its JSON key.
-2. Create DataForSEO API credentials with SERP and Labs (ranked keywords) access.
-3. Set your Search Console property, domain, and tracked keywords in `agent/instructions.md`.
-4. Optional, to ship changes: if your blog is on GitHub, set the repo and content path in `agent/instructions.md` and give the agent a token with write access to it. Leave it unset to stay report-only; a blog on a hosted CMS needs your own publishing path.
-
-History accumulates under `reports/seo-improver/`; keep it between runs, since the week-over-week diff depends on it.
+Setup lives in [SETUP.md](./SETUP.md).

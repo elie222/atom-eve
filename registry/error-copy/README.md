@@ -1,3 +1,14 @@
+---
+description: Get clearer, more empathetic rewrites of your app's user-facing error messages, with each reachable error state confirmed and ready for your approval.
+category: ux
+author:
+  name: atom-eve
+integrations: [agent-browser]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
+
 # Error Copy
 
 ## What it does
@@ -15,6 +26,4 @@ For each one it records the verbatim copy, the URL and trigger steps, a screensh
 
 It records and proposes only: it never edits code, copy, or configuration, never uses real credentials or payment, and never bypasses CAPTCHA.
 
-## Setup
-
-Set the app URLs, flows, brand voice, and copy guidelines in `agent/instructions.md`. For authenticated flows, point it at local env or config notes that list them, and keep credentials out of this package.
+Setup lives in [SETUP.md](./SETUP.md).

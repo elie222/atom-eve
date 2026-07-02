@@ -1,3 +1,14 @@
+---
+description: Get a report of how your competitors' positioning, pricing, messaging, and CTA flows changed, with deltas from your last run.
+category: research
+author:
+  name: atom-eve
+integrations: [agent-browser]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
+
 # Competitor Analysis
 
 ## What it does
@@ -13,6 +24,4 @@ Reviews each competitor's homepage, pricing, product, feature, docs, changelog, 
 
 Every material claim is grounded in an observed URL, screenshot, or artifact.
 
-## Setup
-
-List your competitors and the pages to review, plus your own positioning and reporting preferences, in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

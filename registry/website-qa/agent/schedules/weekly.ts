@@ -11,8 +11,7 @@ export default defineSchedule({
     }
     waitUntil(
       receive(slack, {
-        message:
-          "Run weekly QA on the configured app. Sign up with a fresh disposable test account, complete onboarding, and use the core flow once. Screenshot each important state, then post a concise Markdown report of blockers and findings to the channel.",
+        message: "Run the weekly QA on the configured app and post the report to the channel.",
         target: { channelId },
         auth: appAuth,
       }),

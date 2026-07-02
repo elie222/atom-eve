@@ -1,3 +1,14 @@
+---
+description: Get a prioritized report of your pages' accessibility problems, grouped by user harm with the WCAG criterion and a concrete fix for each.
+category: a11y
+author:
+  name: atom-eve
+integrations: [agent-browser]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
+
 # Accessibility Auditor
 
 ## What it does
@@ -13,6 +24,4 @@ Opens each configured page in a real browser, runs axe-core against it, and grou
 
 You get a Markdown report ordered by severity within each group, each finding with the page URL, the WCAG success criterion, the affected element, a screenshot for significant issues, and a concrete proposed fix, plus deltas from the prior run when history is available.
 
-## Setup
-
-List the pages to audit and your accessibility target (usually WCAG 2.2 AA) in `agent/instructions.md`, along with any known product constraints.
+Setup lives in [SETUP.md](./SETUP.md).

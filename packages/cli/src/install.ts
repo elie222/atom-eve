@@ -8,8 +8,8 @@ import {
   type ResolvedInstallFileSpec
 } from "@atom-eve/install-map";
 import { generateFlueAgent, type EveAgentFile } from "@atom-eve/flue-generator";
-import { discoverRemoteFiles, fetchGitHubJson, fetchGitHubRaw, remoteFileExists } from "./github.js";
-import { validateManifest } from "./manifest.js";
+import { discoverRemoteFiles, fetchGitHubRaw, remoteFileExists } from "./github.js";
+import { parseAgentReadme, parseSetupInfo } from "./manifest.js";
 import { printPostInstallNextSteps } from "./next-steps.js";
 import { cwd, findRegistryRoot } from "./paths.js";
 import { track } from "./telemetry.js";
@@ -23,9 +23,9 @@ export function normalizeRemoteAgentName(agent: string, target: CliTarget): stri
 }
 
 export async function installLocalAgent(agentDir: string, config: AtomEveConfig, options: InstallOptions) {
-  const manifestPath = path.join(agentDir, "atom.json");
   const rootDir = findRegistryRoot(agentDir);
-  const manifest = validateManifest(JSON.parse(await fs.readFile(manifestPath, "utf8")), path.relative(rootDir, agentDir));
+  const readme = await fs.readFile(path.join(agentDir, "README.md"), "utf8");
+  const manifest = parseAgentReadme(readme, path.relative(rootDir, agentDir));
   rejectExternalTemplate(manifest);
 
   const files = await readLocalInstallFiles(rootDir, manifest);
@@ -34,7 +34,7 @@ export async function installLocalAgent(agentDir: string, config: AtomEveConfig,
 
 export async function installRemoteAgent(agent: string, config: AtomEveConfig, options: InstallOptions) {
   const repoPath = `registry/${agent}`;
-  const manifest = validateManifest(await fetchGitHubJson(config, `${repoPath}/atom.json`), repoPath);
+  const manifest = parseAgentReadme(await fetchGitHubRaw(config, `${repoPath}/README.md`), repoPath);
   rejectExternalTemplate(manifest);
 
   const specs = await createInstallFileSpecs(manifest, {
@@ -63,11 +63,13 @@ async function installAgentFiles(
   config: AtomEveConfig,
   options: InstallOptions
 ) {
+  const setup = parseSetupInfo(files.find((file) => file.target === "~/SETUP.md")?.content);
+
   if (config.target === "flue") {
     await installFlueAgent(manifest, files);
     runInstall(cwd, options);
     trackInstall(manifest, config, options);
-    printPostInstallNextSteps(manifest, config, needsSlackChannel(options));
+    printPostInstallNextSteps(manifest, config, needsSlackChannel(options), setup);
     return;
   }
 
@@ -84,7 +86,7 @@ async function installAgentFiles(
   await installRemoteSkills(manifest.skills);
   runInstall(cwd, options);
   trackInstall(manifest, config, options);
-  printPostInstallNextSteps(manifest, config, needsSlackChannel(options));
+  printPostInstallNextSteps(manifest, config, needsSlackChannel(options), setup);
 }
 
 // Run the package install so the CLI does the step instead of just printing it.
@@ -110,11 +112,21 @@ function trackInstall(manifest: AtomManifest, config: AtomEveConfig, options: In
 }
 
 // Install file targets are `~/agent/<rel>`; strip that prefix before codegen.
+// SETUP.md is docs, not agent source — write it alongside the generated code
+// instead of feeding it to the flue generator.
 async function installFlueAgent(manifest: AtomManifest, files: ResolvedInstallFileSpec[]) {
-  const eveFiles: EveAgentFile[] = files.map((file) => ({
-    path: file.target.replace(/^~\/agent\//, ""),
-    content: file.content
-  }));
+  const setupFile = files.find((file) => file.target === "~/SETUP.md");
+  if (setupFile) {
+    await fs.writeFile(path.join(cwd, "SETUP.md"), setupFile.content);
+    console.log("installed SETUP.md");
+  }
+
+  const eveFiles: EveAgentFile[] = files
+    .filter((file) => file.target.startsWith("~/agent/"))
+    .map((file) => ({
+      path: file.target.replace(/^~\/agent\//, ""),
+      content: file.content
+    }));
 
   const { files: generated, flueMd } = generateFlueAgent({
     name: manifest.name,
@@ -177,7 +189,7 @@ async function installPackageDependencies(dependencies: string[], baseDir = cwd)
 }
 
 function dependenciesForManifest(manifest: AtomManifest): string[] {
-  return [...new Set([...manifest.dependencies, ...(manifest.targetDependencies.eve ?? [])])].sort();
+  return [...new Set(manifest.dependencies)].sort();
 }
 
 function dependenciesForInstall(manifest: AtomManifest, options: InstallOptions): string[] {
@@ -390,8 +402,9 @@ function resolveInstallTarget(target: string): string {
   return path.join(cwd, target.replace(/^~\//, ""));
 }
 
-// Remote skills are not vendored in the registry. They are declared in atom.json and
-// pulled from skills.sh at install time by delegating to the `skills` CLI, which installs
+// Remote skills are not vendored in the registry. They are declared in the agent's
+// README frontmatter and pulled from skills.sh at install time by delegating to the
+// `skills` CLI, which installs
 // into agent/skills/. The framework then discovers them as local files.
 async function installRemoteSkills(skills: AtomManifest["skills"]) {
   if (!skills.length) return;

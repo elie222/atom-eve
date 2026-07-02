@@ -6,7 +6,6 @@ export type Target = "eve";
 export interface InstallManifest {
   name: string;
   repoPath: string;
-  targets: Target[];
 }
 
 export interface InstallFileSpec {
@@ -38,6 +37,15 @@ export async function createInstallFileSpecs(
     });
   }
   if (files.length === 0) throw new Error(`${manifest.name} is missing agent/`);
+  // SETUP.md ships into the project root so the setup walkthrough is on hand
+  // after install — for the user and for a coding agent finishing setup.
+  if (await sourceReader.hasFile("SETUP.md")) {
+    files.push({
+      path: `${manifest.repoPath}/SETUP.md`,
+      target: "~/SETUP.md",
+      type: "registry:file"
+    });
+  }
   return files;
 }
 

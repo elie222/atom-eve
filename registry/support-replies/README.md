@@ -1,3 +1,12 @@
+---
+description: Turn open Intercom conversations into grounded draft replies and clear escalation notes.
+category: support
+author:
+  name: atom-eve
+integrations: [intercom]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Support Replies
 
 ## What it does
@@ -10,6 +19,4 @@ Turns your open Intercom conversations into grounded draft replies your team can
 
 Every draft stays paired with its conversation id and customer context.
 
-## Setup
-
-Provide an Intercom access token with read access to conversations. Add your product documentation, refund and billing rules, escalation paths, and support tone to `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

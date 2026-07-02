@@ -1,3 +1,12 @@
+---
+description: Turn a Fireflies transcript into concise notes, decisions, action items, and follow-up drafts.
+category: productivity
+author:
+  name: atom-eve
+integrations: [fireflies]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Meeting Notes
 
 ## What it does
@@ -13,8 +22,4 @@ From the transcript it produces:
 
 It preserves uncertainty rather than inventing owners, dates, or commitments, and leaves sharing and task creation to you.
 
-## Setup
-
-Create a Fireflies API key with read access to transcripts.
-
-Add any standing note format, team naming conventions, follow-up destinations, and decision or action-item rules to `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).

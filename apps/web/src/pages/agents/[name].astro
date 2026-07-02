@@ -5,7 +5,7 @@ import Footer from "../../components/Footer.astro";
 import Glyph from "../../components/Glyph.astro";
 import InstallBox from "../../components/InstallBox.tsx";
 import CodeBrowser from "../../components/CodeBrowser.tsx";
-import { getAgentFiles, getItems, getReadmeHtml, variantsOf, type AgentTargetFiles, type RegistryItem } from "../../lib/data";
+import { getAgentFiles, getItems, getReadmeHtml, getSetupHtml, variantsOf, type AgentTargetFiles, type RegistryItem } from "../../lib/data";
 import { catGlyph, famColor, installTargets, prettify, REPO, NEWSLETTER_URL } from "../../lib/format";
 
 export async function getStaticPaths() {
@@ -16,6 +16,7 @@ export async function getStaticPaths() {
       props: {
         item,
         readmeHtml: getReadmeHtml(item),
+        setupHtml: getSetupHtml(item),
         agentFiles: await getAgentFiles(item),
         variants: variantsOf(item, items).map((v) => ({
           name: v.name,
@@ -29,11 +30,12 @@ export async function getStaticPaths() {
 interface Props {
   item: RegistryItem;
   readmeHtml: string;
+  setupHtml?: string;
   agentFiles: AgentTargetFiles[];
   variants: { name: string; title: string }[];
 }
 
-const { item, readmeHtml, agentFiles, variants } = Astro.props as Props;
+const { item, readmeHtml, setupHtml, agentFiles, variants } = Astro.props as Props;
 
 const fileCount = agentFiles.reduce((max, t) => Math.max(max, t.files.length), 0);
 const hasCode = fileCount > 0;
@@ -41,15 +43,17 @@ const isExternal = item.source?.type === "external-template";
 
 const color = famColor(item.family);
 const glyph = catGlyph(item.category);
-const frameworks = isExternal ? ["External Eve template"] : installTargets(item.targets);
+const frameworks = isExternal ? ["External Eve template"] : installTargets();
 const integrations = item.integrations ?? [];
-const requiredEnv = item.requiredEnv ?? [];
+const env = item.env ?? [];
 
-// "Paste into your agent" prompt for this specific agent.
+// "Paste into your agent" prompt for this specific agent. The setup playbook the
+// coding agent follows (credential acquisition, validation, env wiring) lives in
+// start.md, so the prompt stays short and always current.
 const promptName = item.title.toLowerCase().endsWith("agent") ? item.title : `${item.title} agent`;
 const pastePrompt = isExternal
   ? `Clone ${item.source?.cloneUrl} and follow its README.`
-  : `Read atomeve.dev/start.md and set up ${promptName} in my project.`;
+  : `Read atomeve.dev/start.md and set up ${promptName} in my project: install it, wire up and verify its credentials, and run it once.`;
 const cloneCommand = item.source ? `git clone ${item.source.cloneUrl}` : "";
 
 const about: { k: string; v: string; accent?: boolean }[] = [
@@ -189,7 +193,7 @@ const structuredData = [
           </div>
         </div>
       ) : (
-        <InstallBox client:load name={item.name} targets={item.targets ?? []} />
+        <InstallBox client:load name={item.name} />
       )
     }
 
@@ -197,7 +201,7 @@ const structuredData = [
     <div class="detail-grid mt-[34px] grid grid-cols-[1fr_318px] items-start gap-9 max-md:grid-cols-1">
       <div class="min-w-0">
         {
-          hasCode && (
+          (hasCode || setupHtml) && (
             <div class="mb-5 flex border-2 border-edge bg-bg" role="tablist" aria-label="View">
               <button
                 type="button"
@@ -209,21 +213,37 @@ const structuredData = [
               >
                 README
               </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-btn-code"
-                aria-selected="false"
-                data-panel="code"
-                class="detail-tab cursor-pointer px-4 py-[8px] font-pixel text-[8px] tracking-[0.06em] transition-colors"
-              >
-                CODE
-              </button>
+              {setupHtml && (
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-btn-setup"
+                  aria-selected="false"
+                  data-panel="setup"
+                  class="detail-tab cursor-pointer border-r-2 border-edge px-4 py-[8px] font-pixel text-[8px] tracking-[0.06em] transition-colors last:border-r-0"
+                >
+                  SETUP
+                </button>
+              )}
+              {hasCode && (
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-btn-code"
+                  aria-selected="false"
+                  data-panel="code"
+                  class="detail-tab cursor-pointer px-4 py-[8px] font-pixel text-[8px] tracking-[0.06em] transition-colors"
+                >
+                  CODE
+                </button>
+              )}
             </div>
           )
         }
 
         <div id="panel-readme" class="md" set:html={readmeHtml} />
+
+        {setupHtml && <div id="panel-setup" class="md" hidden set:html={setupHtml} />}
 
         {
           hasCode && (
@@ -256,8 +276,40 @@ const structuredData = [
           )
         }
 
+        <div class="border-2 border-edge bg-panel p-4 shadow-[4px_4px_0_rgba(0,0,0,0.25)]">
+          <div class="mb-[10px] font-pixel text-[8px] tracking-[0.06em] text-dim">
+            ENV KEYS
+          </div>
+          {env.length > 0 ? (
+            env.map((e) => (
+              <div class="border-t-2 border-edgedim py-[9px]">
+                <div class="flex items-center justify-between gap-2">
+                  {e.url ? (
+                    <a
+                      href={e.url}
+                      target="_blank"
+                      rel="noopener"
+                      class="break-all font-mono text-[12px] text-green underline decoration-edgedim underline-offset-2 hover:decoration-green"
+                    >
+                      {e.name}
+                    </a>
+                  ) : (
+                    <span class="break-all font-mono text-[12px] text-green">{e.name}</span>
+                  )}
+                  <span class="whitespace-nowrap font-mono text-[11px] text-dim">
+                    {e.optional ? "optional" : "required"}
+                  </span>
+                </div>
+                <div class="mt-[5px] text-[12px] leading-[1.5] text-muted">{e.description}</div>
+              </div>
+            ))
+          ) : (
+            <div class="text-[13px] text-muted">No keys required.</div>
+          )}
+        </div>
+
         {
-          variants.length > 0 ? (
+          variants.length > 0 && (
             <div class="border-2 border-edge bg-panel p-4 shadow-[4px_4px_0_rgba(0,0,0,0.25)]">
               <div class="mb-1 font-pixel text-[8px] tracking-[0.06em] text-dim">
                 MORE {prettify(item.category).toUpperCase()} AGENTS
@@ -272,22 +324,6 @@ const structuredData = [
                   <span class="whitespace-nowrap font-mono text-[11px] text-dim">→</span>
                 </a>
               ))}
-            </div>
-          ) : (
-            <div class="border-2 border-edge bg-panel p-4 shadow-[4px_4px_0_rgba(0,0,0,0.25)]">
-              <div class="mb-[10px] font-pixel text-[8px] tracking-[0.06em] text-dim">
-                REQUIRED ENV
-              </div>
-              {requiredEnv.length > 0 ? (
-                requiredEnv.map((e) => (
-                  <div class="flex items-center justify-between border-t-2 border-edgedim py-[9px]">
-                    <span class="font-mono text-[12px] text-green">{e}</span>
-                    <span class="font-mono text-[11px] text-dim">required</span>
-                  </div>
-                ))
-              ) : (
-                <div class="text-[13px] text-muted">No keys required.</div>
-              )}
             </div>
           )
         }
@@ -343,6 +379,7 @@ const structuredData = [
       if (!buttons.length) return;
       const panels: Record<string, HTMLElement | null> = {
         readme: document.getElementById("panel-readme"),
+        setup: document.getElementById("panel-setup"),
         code: document.getElementById("panel-code"),
       };
       const select = (name: string) => {
@@ -351,6 +388,7 @@ const structuredData = [
       };
       for (const btn of buttons) btn.addEventListener("click", () => select(btn.dataset.panel ?? "readme"));
       if (location.hash === "#code") select("code");
+      if (location.hash === "#setup" && panels.setup) select("setup");
     })();
   </script>
 </Base>

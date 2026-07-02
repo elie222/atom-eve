@@ -78,9 +78,9 @@ The Vercel account or team must have AI Gateway access enabled. `AGENT_MODEL` on
 agent's model when the installed agent has an `agent/agent.ts` that reads it. To force a non-default
 model, add or update `agent/agent.ts` with `defineAgent({ model: process.env.AGENT_MODEL ?? "..." })`,
 then set `AGENT_MODEL` to a provider/model available to the linked Vercel project. If the agent uses
-a Vercel connector or integration for a provider such as Stripe or Slack, connect it in Vercel. If it
-lists `requiredEnv` for a provider without a connector, add those values as Vercel project env vars
-and re-run `vercel env pull`.
+a Vercel connector or integration for a provider such as Stripe or Slack, connect it in Vercel. If its
+SETUP.md declares env vars for a provider without a connector, add those values as Vercel project env
+vars and re-run `vercel env pull`.
 
 Adding an agent to an existing project instead:
 
@@ -179,63 +179,58 @@ Install Atom Eve packages into the app folder for the agent you are deploying. T
 
 ## Add Your Own Agent
 
-Create a folder under `registry/`:
+Create a folder under `registry/`. The directory name is the agent's name, and it holds exactly three things:
 
 ```text
 registry/my-agent/
-  atom.json
-  README.md
-  agent/
+  README.md     what it is: manifest in frontmatter, pitch in the body
+  SETUP.md      what it needs: env/config facts in frontmatter, walkthrough in the body
+  agent/        what it does: a real Eve agent folder, copied verbatim on install
     instructions.md
-    agent.ts            # optional
-    tools/
-    channels/
-    sandbox/
-    schedules/
-    skills/
-    connections/
-    lib/
-    evals/
+    agent.ts            # optional, only to pin a model
+    tools/  channels/  sandbox/  schedules/  skills/  connections/  lib/  evals/
 ```
 
-Minimum requirements:
+The README frontmatter is the manifest; the body is an H1 plus `## What it does`:
 
-- Globally unique `name` in `atom.json`.
-- An `eve` target.
-- Runtime prompt at `agent/instructions.md`.
-- README with setup and usage instructions.
-- Real source code, not placeholder logic.
-- No secrets committed to the repo.
-- `pnpm check` passes.
+```md
+---
+description: Get a prioritized, fix-it-today report of the SEO and content problems on your site.
+category: seo
+integrations: [agent-browser]
+skills:
+  - ref: vercel-labs/agent-browser@agent-browser
+---
 
-The generator validates manifests, taxonomy, required README sections, generated registry files, and fixture installs.
+# SEO Audit
 
-`atom.json` is intentionally small. Runtime behavior belongs in files:
-
-```json
-{
-  "$schema": "https://atomeve.dev/schema/atom.json",
-  "name": "seo-audit",
-  "title": "SEO Audit",
-  "description": "Get a prioritized, fix-it-today report of the SEO and content problems on your site.",
-  "category": "seo",
-  "family": "growth",
-  "targets": ["eve"],
-  "integrations": ["agent-browser"],
-  "connections": [],
-  "requiredEnv": [],
-  "skills": [{ "ref": "vercel-labs/agent-browser@agent-browser" }]
-}
+## What it does
+...
 ```
 
-Runtime behavior belongs in `agent/`, which is copied verbatim on install:
+SETUP.md declares every secret and non-secret project setting, then walks through the wiring:
 
-- `agent/instructions.md` is the installed system prompt.
-- `agent/agent.ts` optionally pins a non-default model.
-- `agent/tools/*`, `agent/connections/*`, `agent/skills/*`, and `agent/lib/*` provide capabilities.
-- `agent/schedules/*` defines Eve schedules.
+```md
+---
+env:
+  - name: DATAFORSEO_LOGIN
+    description: DataForSEO API login
+    url: https://app.dataforseo.com/api-access
+config:
+  - name: Project domain
+    description: The site being improved
+    example: example.com
+---
 
-For example, cron timing belongs in `agent/schedules/weekly.ts`, not in `atom.json`.
+# Setup
+...how to obtain, verify, and store each value...
+```
+
+`agent/instructions.md` is the installed system prompt; it opens with a `<!-- project-config -->` block that mirrors the SETUP.md `config` entries. Runtime behavior belongs in `agent/` files: cron timing in `agent/schedules/weekly.ts`, capabilities in `agent/tools/*`, `agent/connections/*`, `agent/skills/*`, and `agent/lib/*`.
+
+The build derives the rest: `name` from the directory, `title` from the README H1, `family` from the taxonomy, `connections` from `agent/connections/*.ts`. `pnpm check` enforces the structure, validates both frontmatters, requires every `process.env.X` read under `agent/` to be declared in SETUP.md `env`, matches the project-config block to SETUP.md `config` one-to-one, and rejects a README `## Setup` section. Ship real source code, commit no secrets, and make `pnpm check` pass.
+
+Capability, in priority order: a CLI in the sandbox with a usage skill, then a hosted MCP connection, then a plain tool with a direct fetch for a small API surface, then an OpenAPI connection as the last resort. [`AGENTS.md`](AGENTS.md) has the full spec ("Anatomy of an Agent", "Giving an agent capability"); `registry/seo-improver/` is the reference implementation.
 
 ## Repository Layout
 
@@ -244,7 +239,7 @@ apps/
   web/                    # Static generated catalog
 packages/
   cli/                    # atom-eve CLI
-  registry-generator/     # atom.json -> shadcn registry + site index
+  registry-generator/     # registry sources -> shadcn registry + site index
   schemas/                # Shared schemas
 registry/
   seo-audit/              # Reference agent package

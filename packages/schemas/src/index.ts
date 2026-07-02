@@ -6,10 +6,13 @@ export type Target = z.infer<typeof targetSchema>;
 export const runtimeSchema = z.enum(["vercel", "node", "cloudflare"]);
 export type Runtime = z.infer<typeof runtimeSchema>;
 
+// Connections are not declared in atom.json — they are derived from the files
+// under agent/connections/ by the registry generator (eve itself is
+// filesystem-discovered, so the files are the source of truth).
 export const connectionSchema = z.object({
   name: z.string().min(1),
-  type: z.enum(["mcp", "openapi", "custom-tool", "platform"]),
-  auth: z.enum(["none", "env", "vercel-connect", "oauth", "platform"])
+  type: z.enum(["mcp", "openapi"]),
+  auth: z.enum(["none", "env", "vercel-connect"])
 }).strict();
 export type AtomConnection = z.infer<typeof connectionSchema>;
 
@@ -31,36 +34,61 @@ export const externalSourceSchema = z.object({
 }).strict();
 export type ExternalSource = z.infer<typeof externalSourceSchema>;
 
-export const atomSchema = z.object({
-  $schema: z.string().url().optional(),
-  name: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  title: z.string().min(1),
+// README.md frontmatter is the agent's manifest: catalog copy plus install
+// mechanics. Everything else is derived by the registry build — name from the
+// directory, title from the README H1, family from taxonomy.json, connections
+// from the agent/connections files.
+export const readmeFrontmatterSchema = z.object({
   description: z.string().min(1),
   category: z.string().min(1),
-  family: z.string().min(1),
   author: z.object({
     name: z.string().min(1),
     handle: z.string().optional(),
     url: z.string().url().optional()
   }).strict().optional(),
-  version: z.string().min(1).default("0.1.0"),
-  targets: z.array(targetSchema).min(1),
   integrations: z.array(z.string()).default([]),
-  connections: z.array(connectionSchema).default([]),
-  requiredEnv: z.array(z.string().regex(/^[A-Z][A-Z0-9_]*$/)).default([]),
+  version: z.string().min(1).default("0.1.0"),
   dependencies: z.array(z.string().min(1)).default([]),
-  targetDependencies: z
-    .object({
-      eve: z.array(z.string().min(1)).optional()
-    })
-    .strict()
-    .default({}),
   // Owned skills live as files under agent/skills/ and are copied on install.
   // This array declares remote skills pulled from skills.sh at install time instead.
   skills: z.array(remoteSkillSchema).default([]),
   source: externalSourceSchema.optional()
 }).strict();
-export type AtomManifest = z.infer<typeof atomSchema>;
+export type ReadmeFrontmatter = z.infer<typeof readmeFrontmatterSchema>;
+
+// The full catalog record: authored frontmatter plus the derived facts.
+export interface AtomManifest extends ReadmeFrontmatter {
+  name: string;
+  title: string;
+  family: string;
+}
+
+// SETUP.md frontmatter: the machine-readable half of an agent's setup story.
+// The body of the same file carries the walkthrough (how to obtain and verify
+// each credential), so the facts and the prose cannot drift apart.
+export const setupEnvVarSchema = z.object({
+  name: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+  description: z.string().min(1),
+  url: z.string().url().optional(),
+  optional: z.boolean().default(false)
+}).strict();
+export type SetupEnvVar = z.infer<typeof setupEnvVarSchema>;
+
+// Non-secret project settings the user fills into the <!-- project-config -->
+// block at the top of agent/instructions.md.
+export const setupConfigFieldSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().min(1),
+  example: z.string().min(1).optional(),
+  optional: z.boolean().default(false)
+}).strict();
+export type SetupConfigField = z.infer<typeof setupConfigFieldSchema>;
+
+export const setupFrontmatterSchema = z.object({
+  env: z.array(setupEnvVarSchema).default([]),
+  config: z.array(setupConfigFieldSchema).default([])
+}).strict();
+export type SetupFrontmatter = z.infer<typeof setupFrontmatterSchema>;
 
 export const atomEveConfigSchema = z.object({
   $schema: z.string().url().optional(),

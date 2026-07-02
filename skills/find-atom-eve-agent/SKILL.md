@@ -13,8 +13,9 @@ agent for the registry, use author-atom-eve-agent.
 ## Find the match
 
 Fetch the machine-readable catalog: https://www.atomeve.dev/index.json. Each entry has
-a name, description, family, category, integrations, connections, and requiredEnv.
-Match the user's goal to a family, then narrow by description:
+a name, description, family, category, integrations, connections, and `env` (each entry:
+name, description, url, optional). Match the user's goal to a family, then narrow by
+description:
 
 - engineering: code review, QA, docs, observability, migrations
 - growth: SEO, ads, content, social, CRO
@@ -29,5 +30,5 @@ CLI listing: `npx atom-eve list`.
 ## Report back
 
 For the best one to three matches, give the agent name, the outcome it delivers in one
-line, its requiredEnv and integrations, and the install command `npx atom-eve add <name>`.
+line, its env vars and integrations, and the install command `npx atom-eve add <name>`.
 If nothing fits, say so and link https://www.atomeve.dev rather than forcing a match.

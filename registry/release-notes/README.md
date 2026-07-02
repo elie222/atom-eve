@@ -1,3 +1,12 @@
+---
+description: Get user-facing release notes drafted from the pull requests merged since your last release, grouped by change type and ready for your approval.
+category: docs
+author:
+  name: atom-eve
+integrations: [github]
+dependencies: ["eve@^0.16.2", "ai@^7.0.4"]
+---
+
 # Release Notes
 
 ## What it does
@@ -11,6 +20,4 @@ Turns the pull requests merged since your last release into user-facing release 
 
 If the repo has no prior release or tag, it summarizes recent merged history instead.
 
-## Setup
-
-Provide a GitHub token with read access to the repository's contents and pull requests. Pin the target repository and your change-type conventions in `agent/instructions.md`.
+Setup lives in [SETUP.md](./SETUP.md).
