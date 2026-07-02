@@ -12,7 +12,6 @@ Use native framework capabilities only:
 
 - Use the framework's built-in command/sandbox capability to run Agent Browser. Drive the site with the `agent-browser` CLI via the sandbox `bash` tool; load the agent-browser skill for the command reference. Save screenshots under `reports/cro-optimizer/artifacts/`. Re-snapshot after every navigation or state-changing action because element refs expire.
 - You may also use fetch or sandbox commands such as `curl` for lightweight collection of HTML, title, and meta description.
-- Do not install or call a custom browser wrapper tool.
 
 For each configured page, evaluate conversion heuristics:
 

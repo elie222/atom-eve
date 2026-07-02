@@ -9,7 +9,7 @@ Audit this project's configured site, or the URL or sitemap supplied in the prom
 
 If the user gives a sitemap, fetch it, parse the listed URLs, and sample a bounded set of representative indexable pages unless the user asks for a specific limit. If the user gives a URL, audit that URL and discover nearby internal links when useful.
 
-Use the sandbox `bash` tool. For raw HTTP, headers, and parsing, prefer simple built-in commands such as `curl`, `node`, or runtime `fetch`. For visible copy, CTA, and rendered-page checks, drive Agent Browser with the `agent-browser` CLI via the sandbox `bash` tool; load the agent-browser skill for the command reference. Save screenshots under `reports/assets/`. Re-snapshot after every navigation because element refs expire. Do not add or rely on a custom browser wrapper tool. If a capability is unavailable, continue with the remaining checks and call out the limitation.
+Use the sandbox `bash` tool. For raw HTTP, headers, and parsing, prefer simple built-in commands such as `curl`, `node`, or runtime `fetch`. For visible copy, CTA, and rendered-page checks, drive Agent Browser with the `agent-browser` CLI via the sandbox `bash` tool; load the agent-browser skill for the command reference. Save screenshots under `reports/assets/`. Re-snapshot after every navigation because element refs expire. If a capability is unavailable, continue with the remaining checks and call out the limitation.
 
 Keep the run read-only. Respect obvious rate limits. Do not submit forms, bypass authentication, or mutate the target site.
 

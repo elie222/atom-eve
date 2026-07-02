@@ -10,8 +10,4 @@ export default defineSandbox({
     const sandbox = await use();
     await sandbox.run({ command: "bash setup-agent-browser.sh" });
   },
-  async onSession({ use }) {
-    const sandbox = await use();
-    await sandbox.run({ command: "bash setup-agent-browser.sh" });
-  },
 });

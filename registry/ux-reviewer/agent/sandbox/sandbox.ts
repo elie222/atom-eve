@@ -10,8 +10,4 @@ export default defineSandbox({
     const sandbox = await use();
     await sandbox.run({ command: "AGENT_BROWSER_ASSETS_DIR=reports/ux-reviewer/assets bash setup-agent-browser.sh" });
   },
-  async onSession({ use }) {
-    const sandbox = await use();
-    await sandbox.run({ command: "AGENT_BROWSER_ASSETS_DIR=reports/ux-reviewer/assets bash setup-agent-browser.sh" });
-  },
 });

@@ -11,8 +11,4 @@ export default defineSandbox({
     await sandbox.run({ command: "bash setup-postiz.sh" });
     await sandbox.run({ command: "bash setup-agent-browser.sh" });
   },
-  async onSession({ use }) {
-    const sandbox = await use();
-    await sandbox.run({ command: "bash setup-agent-browser.sh" });
-  },
 });
