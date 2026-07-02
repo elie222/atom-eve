@@ -5,6 +5,9 @@ import Footer from "../components/Footer.astro";
 import Newsletter from "../components/Newsletter.astro";
 import AgentCard from "../components/AgentCard.astro";
 import AgentRow from "../components/AgentRow.astro";
+import { getImage } from "astro:assets";
+import heroImage from "../assets/atom-eve-og.png";
+import installImage from "../assets/atom-eve-install.png";
 import { getItems, getTaxonomy, toCard, familyCounts } from "../lib/data";
 import { famColor, prettify, REPO, X_PROFILE } from "../lib/format";
 
@@ -24,6 +27,22 @@ const STARTERS = [
 const START = STARTERS[0]!;
 const startPrompt = `Read atomeve.dev/start.md and set up the ${START.label} agent with eve.`;
 const startCli = `npx atom-eve create my-agent --agent ${START.slug}`;
+
+const heroVariants = await Promise.all(
+  [640, 900].map((width) => getImage({ src: heroImage, width, format: "png" })),
+);
+const heroSrcSet = [
+  ...heroVariants.map((image) => `${image.src} ${image.attributes.width}w`),
+  `${heroImage.src} ${heroImage.width}w`,
+].join(", ");
+
+const installVariants = await Promise.all(
+  [720, 1200].map((width) => getImage({ src: installImage, width, format: "png" })),
+);
+const installSrcSet = [
+  ...installVariants.map((image) => `${image.src} ${image.attributes.width}w`),
+  `${installImage.src} ${installImage.width}w`,
+].join(", ");
 
 // Deterministic starfield behind the hero (seeded so static output is stable).
 // One 2px dot whose box-shadow paints `n` stars across a centered canvas.
@@ -103,12 +122,15 @@ const structuredData = [
     >
       <div class="hero-img-wrap relative overflow-hidden">
         <img
-          src="/atom-eve-og.png"
-          srcset="/atom-eve-og-640.png 640w, /atom-eve-og-900.png 900w, /atom-eve-og-1200.png 1200w, /atom-eve-og.png 1774w"
+          src={heroImage.src}
+          srcset={heroSrcSet}
           sizes="(max-width: 986px) calc(100vw - 86px), 878px"
           alt="Atom Eve"
-          width="1774"
-          height="887"
+          width={heroImage.width}
+          height={heroImage.height}
+          loading="eager"
+          decoding="async"
+          fetchpriority="high"
           class="block h-auto w-full"
           style="image-rendering:pixelated"
         />
@@ -256,12 +278,12 @@ const structuredData = [
       style="box-shadow:0 0 0 2px #0b0820, 0 0 48px rgba(55,214,255,0.14), 8px 8px 0 rgba(0,0,0,0.45)"
     >
       <img
-        src="/atom-eve-install.png"
-        srcset="/atom-eve-install-720.png 720w, /atom-eve-install-1200.png 1200w, /atom-eve-install-1680.png 1680w, /atom-eve-install.png 2172w"
+        src={installImage.src}
+        srcset={installSrcSet}
         sizes="(max-width: 1286px) calc(100vw - 86px), 1178px"
         alt="Atom Eve agents overview"
-        width="2172"
-        height="724"
+        width={installImage.width}
+        height={installImage.height}
         loading="lazy"
         decoding="async"
         class="block h-auto w-full"
