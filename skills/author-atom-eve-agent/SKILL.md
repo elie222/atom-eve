@@ -43,11 +43,15 @@ says "use this skill/CLI and write a report" is not enough on its own.
   body), and `agent/` (`instructions.md`, which opens with a `<!-- project-config -->` block, plus
   optional `connections/`, `schedules/`, `sandbox/`, `tools/`, `skills/`, `lib/`). The build derives
   name, title, family, and connections. See "Anatomy of an Agent".
-- **Capability: walk the ladder, stop at the first rung that fits.** 1) A good CLI exists: run it
-  in the sandbox + a usage skill. 2) A hosted MCP server exists: MCP connection, narrowed with
-  `tools.allow`. 3) A small known API surface: plain `defineTool` with a direct fetch, shared
-  client code in `agent/lib/`. 4) Big API surface, no CLI, no MCP: OpenAPI connection, the last
-  resort, narrowed with `operations.allow`. See "Giving an agent capability".
+- **Capability: walk the ladder, stop at the first rung that fits.** Start by looking the service
+  up on integrations.sh (`GET https://integrations.sh/api/{domain}/surface`, or its public MCP
+  server `https://integrations.sh/mcp`) to see which surfaces exist and what auth they need; its
+  credential guides also feed SETUP.md `env` entries (verify `discovered` facts against official
+  docs). Then: 1) A good CLI exists: run it in the sandbox + a usage skill. 2) A hosted MCP server
+  exists: MCP connection, narrowed with `tools.allow`. 3) A small known API surface: plain
+  `defineTool` with a direct fetch, shared client code in `agent/lib/`. 4) Big API surface, no
+  CLI, no MCP: OpenAPI connection, the last resort, narrowed with `operations.allow`. See "Giving
+  an agent capability".
 - **Be opinionated.** Wire every data source the agent needs and make them all required; name a
   **primary** (first-party ground truth) and a **secondary** (competitive / gap) rather than marking
   either optional. Only a stack-dependent write destination (a GitHub blog vs a CMS) is optional.
