@@ -18,9 +18,16 @@ import { NEWSLETTER_URL } from "../lib/format";
       href={NEWSLETTER_URL}
       target="_blank"
       rel="noopener"
+      id="newsletter-notify-btn"
       class="arcade-btn flex-none whitespace-nowrap bg-pink px-[22px] py-[15px] font-pixel text-[11px] leading-[1.5] tracking-[0.03em] text-[#0b0820] shadow-[6px_6px_0_#8a1668]"
     >
       NOTIFY ME ▸
     </a>
   </div>
 </section>
+
+<script is:inline>
+  document.getElementById("newsletter-notify-btn")?.addEventListener("click", function () {
+    window.posthog?.capture("newsletter_clicked", { source: "homepage_band" });
+  });
+</script>
