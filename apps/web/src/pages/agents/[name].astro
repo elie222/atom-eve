@@ -143,6 +143,7 @@ const structuredData = [
             >
             <button
               type="button"
+              id="paste-prompt-copy"
               class="copy-btn arcade-btn flex-none whitespace-nowrap bg-cyan px-[13px] py-[10px] font-pixel text-[8px] leading-[1.5] tracking-[0.04em] text-[#0b0820]"
               style="box-shadow:3px 3px 0 rgba(0,0,0,0.4)"
               data-cmd={pastePrompt}
@@ -361,6 +362,7 @@ const structuredData = [
             href={NEWSLETTER_URL}
             target="_blank"
             rel="noopener"
+            id="agent-newsletter-btn"
             class="arcade-btn inline-block whitespace-nowrap bg-pink px-[14px] py-[10px] font-pixel text-[8px] leading-[1.5] tracking-[0.04em] text-[#0b0820] shadow-[3px_3px_0_#8a1668]"
           >
             NOTIFY ME ▸
@@ -371,6 +373,23 @@ const structuredData = [
   </div>
 
   <Footer />
+
+  <script is:inline define:vars={{ agentName: item.name, agentTitle: item.title, agentFamily: item.family }}>
+    window.posthog?.capture("agent_viewed", {
+      agent_name: agentName,
+      agent_title: agentTitle,
+      agent_family: agentFamily,
+    });
+    document.getElementById("paste-prompt-copy")?.addEventListener("click", () => {
+      window.posthog?.capture("agent_install_prompt_copied", {
+        agent_name: agentName,
+        agent_title: agentTitle,
+      });
+    });
+    document.getElementById("agent-newsletter-btn")?.addEventListener("click", () => {
+      window.posthog?.capture("newsletter_clicked", { source: "agent_sidebar", agent_name: agentName });
+    });
+  </script>
 
   <script>
     // README / Code tab toggle on the detail page (progressive enhancement).

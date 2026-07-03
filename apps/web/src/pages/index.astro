@@ -516,9 +516,17 @@ const structuredData = [
       };
 
       search.value = new URLSearchParams(window.location.search).get("q") ?? "";
+      let searchTimer: ReturnType<typeof setTimeout> | null = null;
       search.addEventListener("input", () => {
         setSearchParam(search.value.trim());
         apply();
+        if (searchTimer) clearTimeout(searchTimer);
+        const q = search.value.trim();
+        if (q) {
+          searchTimer = setTimeout(() => {
+            (window as any).posthog?.capture("agent_searched", { query: q });
+          }, 1000);
+        }
       });
 
       for (const btn of catButtons) {
@@ -530,6 +538,9 @@ const structuredData = [
             b.setAttribute("aria-pressed", String(on));
           }
           apply();
+          if (activeFamily !== "all") {
+            (window as any).posthog?.capture("category_filtered", { category: activeFamily });
+          }
         });
       }
 
@@ -564,7 +575,10 @@ const structuredData = [
     // ----- get started modal -----
     const modal = document.getElementById("get-started-modal");
     if (modal) {
-      const open = () => modal.classList.add("is-open");
+      const open = () => {
+        modal.classList.add("is-open");
+        (window as any).posthog?.capture("get_started_opened");
+      };
       const close = () => modal.classList.remove("is-open");
       for (const b of Array.from(document.querySelectorAll("[data-open-modal]"))) {
         b.addEventListener("click", open);
@@ -634,6 +648,13 @@ const structuredData = [
         });
       }
       render();
+
+      promptCopy.addEventListener("click", () => {
+        (window as any).posthog?.capture("install_prompt_copied", { agent_slug: slug, agent_label: label });
+      });
+      cliCopy.addEventListener("click", () => {
+        (window as any).posthog?.capture("cli_command_copied", { agent_slug: slug, target });
+      });
     }
   </script>
 
