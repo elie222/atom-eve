@@ -3,6 +3,8 @@ dist/
 .turbo/
 .next/
 .DS_Store
+.env
+.env.local
 *.tsbuildinfo
 fixtures/.tmp-*/
 .astro/
