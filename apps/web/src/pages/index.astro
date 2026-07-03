@@ -6,7 +6,6 @@ import Newsletter from "../components/Newsletter.astro";
 import AgentCard from "../components/AgentCard.astro";
 import AgentRow from "../components/AgentRow.astro";
 import { getImage } from "astro:assets";
-import heroImage from "../assets/atom-eve-og.png";
 import installImage from "../assets/atom-eve-install.png";
 import { getItems, getTaxonomy, toCard, familyCounts } from "../lib/data";
 import { famColor, prettify, REPO, X_PROFILE } from "../lib/format";
@@ -27,14 +26,6 @@ const STARTERS = [
 const START = STARTERS[0]!;
 const startPrompt = `Read atomeve.dev/start.md and set up the ${START.label} agent with eve.`;
 const startCli = `npx atom-eve create my-agent --agent ${START.slug}`;
-
-const heroVariants = await Promise.all(
-  [640, 900].map((width) => getImage({ src: heroImage, width, format: "png" })),
-);
-const heroSrcSet = [
-  ...heroVariants.map((image) => `${image.src} ${image.attributes.width}w`),
-  `${heroImage.src} ${heroImage.width}w`,
-].join(", ");
 
 const installVariants = await Promise.all(
   [720, 1200].map((width) => getImage({ src: installImage, width, format: "png" })),
@@ -115,44 +106,17 @@ const structuredData = [
       ▸ OPEN-SOURCE AGENT REGISTRY
     </div>
 
-    <!-- top banner image -->
-    <div
-      class="relative mx-auto mt-[22px] max-w-[900px] border-2 border-edge2 bg-code p-[9px]"
-      style="box-shadow:0 0 0 2px #0b0820, 0 0 56px rgba(255,69,194,0.24), 9px 9px 0 rgba(0,0,0,0.45)"
+    <h1
+      class="mx-auto mt-[26px] max-w-[820px] text-[40px] font-bold leading-[1.08] tracking-[-0.02em] text-ink sm:text-[54px]"
     >
-      <div class="hero-img-wrap relative overflow-hidden">
-        <img
-          src={heroImage.src}
-          srcset={heroSrcSet}
-          sizes="(max-width: 986px) calc(100vw - 86px), 878px"
-          alt="Atom Eve"
-          width={heroImage.width}
-          height={heroImage.height}
-          loading="eager"
-          decoding="async"
-          fetchpriority="high"
-          class="block h-auto w-full"
-          style="image-rendering:pixelated"
-        />
-        <div
-          class="pointer-events-none absolute inset-0"
-          style="background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,0.30) 3px)"
-          aria-hidden="true"
-        >
-        </div>
-        <div class="hero-sweep" aria-hidden="true"></div>
-      </div>
-      <span class="absolute -left-[5px] -top-[5px] h-[9px] w-[9px] bg-pink"></span>
-      <span class="absolute -right-[5px] -top-[5px] h-[9px] w-[9px] bg-cyan"></span>
-      <span class="absolute -bottom-[5px] -left-[5px] h-[9px] w-[9px] bg-cyan"></span>
-      <span class="absolute -bottom-[5px] -right-[5px] h-[9px] w-[9px] bg-pink"></span>
-    </div>
+      An AI agent for <span class="text-pink">every job</span>
+    </h1>
 
-    <p class="mx-auto mt-6 max-w-[690px] text-[21px] leading-[1.55] text-ink2">
-      Open-source AI agents for <span class="text-cyan">eve</span> and{" "}
-      <span class="text-green">Flue</span>.<br />
-      Run them on a schedule or on demand from Slack.<br />
-      You install the source, not a dependency. Like shadcn, for agents.
+    <p class="mx-auto mt-6 max-w-[640px] text-[20px] leading-[1.55] text-ink2">
+      Install AI agents for <span class="text-cyan">eve</span> and{" "}
+      <span class="text-green">Flue</span>, run them on a schedule or on demand
+      from Slack. You install the source, not a dependency. Like shadcn, for
+      agents.
     </p>
 
     <div class="mt-7 flex flex-wrap items-center justify-center gap-[13px]">
@@ -556,20 +520,6 @@ const structuredData = [
       }
 
       apply();
-    }
-
-    // ----- hero image: single "boot-up" scan sweep on hover -----
-    // Plays once and always finishes, even if the pointer leaves mid-sweep;
-    // re-hovering while it runs is ignored so it never restarts mid-way.
-    const heroWrap = document.querySelector<HTMLElement>(".hero-img-wrap");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (heroWrap && !reduceMotion) {
-      const sweep = heroWrap.querySelector<HTMLElement>(".hero-sweep");
-      heroWrap.addEventListener("mouseenter", () => {
-        if (heroWrap.classList.contains("sweeping")) return;
-        heroWrap.classList.add("sweeping");
-      });
-      sweep?.addEventListener("animationend", () => heroWrap.classList.remove("sweeping"));
     }
 
     // ----- get started modal -----
