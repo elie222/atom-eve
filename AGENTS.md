@@ -74,6 +74,15 @@ data) and then acts on what it finds — opens a PR, files issues, or alerts a c
 material change. A schedule or Slack access alone is not enough; a cron that re-runs a generic
 audit and emits a report is still a skill wrapper.
 
+**Finding the right rung:** before walking the ladder for a new service, look the domain up on
+[integrations.sh](https://integrations.sh) — it maps each domain's public integration surfaces
+(CLIs, hosted MCP servers, OpenAPI/GraphQL specs) with auth requirements and credential guidance.
+Query `GET https://integrations.sh/api/{domain}/surface`, or use its public MCP server at
+`https://integrations.sh/mcp` (`detect` / `discover` tools, no auth). Its facts carry trust
+markers: treat `detected` (machine-verified) as reliable, and verify `discovered`
+(documentation-sourced) against the service's official docs before shipping a connection. The
+ladder's ordering below is unchanged — integrations.sh only tells you which rungs exist.
+
 Give the agent a real capability by walking this decision ladder and stopping at the first rung
 that fits:
 
@@ -106,7 +115,11 @@ them). Connections take env-sourced static creds via `headers` / `auth.getToken`
 per step, so they never reach the model), or **Vercel Connect** (`connect()` from
 `@vercel/connect/eve`) for OAuth. flue takes credentials from env/secrets in trusted app code.
 Registry agents ship with free env-sourced creds; Connect also vaults static keys but is billed per
-token request, so we leave adopting it to the user. Note `auth.getToken` only emits `Bearer`, so
+token request, so we leave adopting it to the user. [Executor](https://executor.sh) (open-source
+MCP gateway, local-first or cloud) is another user-side option: a user who already runs an Executor
+gateway can point an agent's MCP connection at their Executor endpoint so credentials live in one
+vaulted catalog instead of per-project env vars — the registry still ships env-sourced connections
+as the default. Note `auth.getToken` only emits `Bearer`, so
 Basic-auth services (e.g. DataForSEO) must resolve the key inside a `headers` callback either way.
 
 ## Anatomy of an Agent
@@ -141,7 +154,9 @@ registry/<agent>/
   `optional`.
 - Body: the walkthrough — how to obtain each credential (exact CLI commands where they exist, the
   dashboard click path where they don't), one read-only verification call per credential, and how
-  to store the values.
+  to store the values. The integrations.sh credential guides (see "Giving an agent capability")
+  are a good source for each var's `url` and least-privilege setup steps; verify them against the
+  service's docs before publishing.
 
 **3. agent/ — the shipped source.**
 
